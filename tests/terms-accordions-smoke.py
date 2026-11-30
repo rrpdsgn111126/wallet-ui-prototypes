@@ -149,12 +149,17 @@ try:
                     sheet=root.locator(".terms-guide-sheet")
                     expect(sheet).to_be_visible()
                     expect(sheet.locator(".sh2")).to_have_text("Как проходит пополнение")
-                    if key!="sbp":
-                        confirmation_rows=sheet.locator("[data-terms-confirmations] > .rl")
-                        expect(confirmation_rows).to_have_count(len(networks))
-                        for i,n in enumerate(networks):
-                            expect(confirmation_rows.nth(i).locator("span")).to_have_text(n["name"])
-                            expect(confirmation_rows.nth(i).locator("b")).to_have_text(n["confirmations"])
+                    expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары по курсу, зафиксированному на 15 минут"] if key=="sbp" else ["Выберите монету и сеть в alt.vu. Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Зачисление после подтверждения сети","Получите доллары на счёт по курсу 1 : 1"]
+                    steps=sheet.locator(".terms-guide-content > .box > .row")
+                    expect(steps).to_have_count(len(expected_steps))
+                    for i,label in enumerate(expected_steps):
+                        expect(steps.nth(i).locator(".rt")).to_have_text(label)
+                        expect(steps.nth(i).locator(".rt i")).to_have_count(0)
+                        expect(steps.nth(i).locator(".ri")).to_be_visible()
+                        assert steps.nth(i).evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
+                    expect(sheet.locator(".terms-guide-content > .note, [data-terms-confirmations]")).to_have_count(0)
+                    expect(sheet.get_by_text("Подтверждения сети",exact=True)).to_have_count(0)
+                    page.screenshot(path=str(OUT/f"terms-guide-{key}-{width}-{'dark' if dark else 'light'}.png"))
                     page.keyboard.press("Escape")
                     expect(sheet).to_be_hidden()
                     expect(trigger).to_be_focused()

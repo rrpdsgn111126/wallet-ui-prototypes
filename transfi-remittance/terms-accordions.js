@@ -102,21 +102,7 @@
       if(table.textContent.includes('Не удалось загрузить'))return 'Недоступны';
       return table.dataset.done?'—':'Загрузка…';
     }
-    function depositConfirmations(table,container){
-      const rows=networkRows(table);
-      container.replaceChildren();
-      if(!rows.length){
-        const row=el('div','rl');
-        row.append(el('span','','Подтверждения сети'),el('b','',networkStatus(table)));
-        container.append(row);return;
-      }
-      rows.forEach(n=>{
-        const row=el('div','rl');
-        row.append(el('span','',n.name),el('b','',n.confirmations));
-        container.append(row);
-      });
-    }
-    function guide(parent,key,title,source,note,networkTable){
+    function guide(parent,key,title,source,note){
       if(!source)return;
       const box=el('div','box terms-guide-box');
       const button=el('button','row terms-guide-trigger');button.type='button';button.dataset.termsGuide=key;
@@ -127,13 +113,6 @@
         previous=button;guideTitle.textContent=title;
         const copy=source.cloneNode(true);copy.removeAttribute('hidden');copy.removeAttribute('data-way');
         guideBody.replaceChildren(copy);
-        if(networkTable){
-          guideBody.append(el('div','gt','Подтверждения сети'));
-          const confirmations=el('div','tbl');
-          confirmations.dataset.termsConfirmations=networkTable.dataset.coin;
-          depositConfirmations(networkTable,confirmations);
-          guideBody.append(confirmations);
-        }
         if(note){const n=note.cloneNode(true);n.removeAttribute('id');n.removeAttribute('hidden');n.removeAttribute('data-way');guideBody.append(n);}
         if(typeof sheetOpen==='function')sheetOpen(guideDim,guideSheet);else guideDim.hidden=guideSheet.hidden=false;
         close.focus({preventScroll:true});
@@ -177,6 +156,34 @@
     const depNote=dep.querySelector('.note[data-way="dep-crypto"]');
     const wdGuide=wd.querySelector('.box[data-way="out-any"]');
     const wdNote=wd.querySelector('.note[data-way="out-crypto"]');
+    // Approved compact deposit instructions: reuse native row and icon slots.
+    function compactGuide(box,items){
+      if(!box)return;
+      box.replaceChildren(...items.map(([original,label])=>{
+        const row=original.cloneNode(true);
+        row.querySelector('.rt').textContent=label;
+        return row;
+      }));
+    }
+    const sbpSteps=[...sbpGuide.querySelectorAll(':scope > .row')];
+    const cryptoSteps=[...depGuide.querySelectorAll(':scope > .row')];
+    const walletStep=wdGuide.querySelectorAll(':scope > .row')[2];
+    compactGuide(sbpGuide,[
+      [sbpSteps[0],"Выберите банк, где у вас счёт в рублях"],
+      [sbpSteps[1],"Оплатите в приложении банка"],
+      [sbpSteps[2],"Получите доллары по курсу, зафиксированному на 15 минут"]
+    ]);
+    compactGuide(depGuide,[
+      [cryptoSteps[1],"Выберите монету и сеть в alt.vu. Отправьте перевод по полученным реквизитам"],
+      [walletStep,"Комиссию сети платит отправитель"],
+      [cryptoSteps[0],"Зачисление после подтверждения сети"],
+      [sbpSteps[2],"Получите доллары на счёт по курсу 1 : 1"]
+    ]);
+    // The wallet icon is reused from the withdrawal instruction; its
+    // visibility flag belongs to that source, not to the deposit step.
+    depGuide.querySelectorAll(':scope > .row').forEach(row=>{
+      row.removeAttribute('data-way');row.removeAttribute('hidden');
+    });
     const depCommon=dep.querySelector('.tbl[data-way="dep-nosbponly"]');
     const wdCommon=wd.querySelector('.tbl[data-way="out-any"]');
     const depCoins=[...dep.querySelectorAll('.tnet')],wdCoins=[...wd.querySelectorAll('.tnet')];
@@ -232,7 +239,7 @@
     }
     if(sbpTable){
       const a=accordion(dep,'sbp','СБП',sbpCap?.querySelector('.cn'),'dep-sbp');
-      a.body.append(sbpTable);guide(a.body,'sbp','Как проходит пополнение',sbpGuide,sbpNote);
+      a.body.append(sbpTable);guide(a.body,'sbp','Как проходит пополнение',sbpGuide,null);
     }
     for(const [pane,coins,common,kind,source,note] of [[dep,depCoins,depCommon,'dep',depGuide,depNote],[wd,wdCoins,wdCommon,'wd',wdGuide,wdNote]]){
       for(const table of coins){
@@ -259,9 +266,6 @@
               const min=shared.querySelector('[data-terms-withdrawal-min] b');
               if(fee)fee.textContent=unified(fees,x=>x.replace(/([,.]00)(?=\s|$)/,''));
               if(min)min.textContent=unified(mins,x=>x.replace(/[,.]00$/,'')+' '+coin);
-            }else{
-              const confirmations=guideBody.querySelector('[data-terms-confirmations="'+coin+'"]');
-              if(confirmations&&!guideSheet.hidden)depositConfirmations(table,confirmations);
             }
           };
           new MutationObserver(syncNetworks).observe(table,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-done']});
@@ -269,7 +273,7 @@
         }
         if(cap){cap.classList.add('terms-coin-cap');a.body.append(cap);}
         a.body.append(table);
-        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,note,kind==='dep'?table:null);
+        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,kind==='dep'?null:note);
       }
     }
     if(wdCommon){
