@@ -5,6 +5,10 @@
   const current=document.currentScript;
   const version=new URL(current.src).searchParams.get('v');
   function versioned(path){const url=new URL(path,current.src);if(version)url.searchParams.set('v',version);return url;}
+  const terms=document.createElement('script');
+  terms.src=versioned('./terms-accordions.js').href;
+  terms.async=false;
+  document.head.appendChild(terms);
   const src=versioned('../../design-system/transfi-remittance/preview-interactions.js');
   const script=document.createElement('script');
   script.src=src.href;

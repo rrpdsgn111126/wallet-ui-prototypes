@@ -18,6 +18,7 @@ on:
       - 'tests/method-skeleton-smoke.py'
       - 'tests/field-clear-smoke.py'
       - 'tests/method-sheet-parity.py'
+      - 'tests/terms-accordions-smoke.py'
       - '.github/workflows/publish-withdraw-route-preview.yml'
   workflow_dispatch:
 
@@ -59,6 +60,8 @@ jobs:
           test -f design-system/tokens/tokens.css
       - name: Verify canonical method markup, rendered selector layout and actions (390/430/1440; light/dark)
         run: python tests/method-sheet-parity.py
+      - name: Validate tariff accordions and guide bottom sheets (390/430/1440; light/dark)
+        run: python tests/terms-accordions-smoke.py
       - name: Validate method-sheet skeleton loading (390/430/1440; light/dark)
         run: python tests/method-skeleton-smoke.py
       - name: Validate experimental withdrawals (390/430/1440)
