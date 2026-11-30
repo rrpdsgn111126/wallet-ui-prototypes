@@ -26,6 +26,7 @@
 <script src="../../design-system/transfi-remittance/bank-selector-flags.js"></script>
 <script src="../../design-system/transfi-remittance/bank-ui-components.js"></script>
 <script src="../../design-system/transfi-remittance/route-card.js"></script>
+<script src="./swipe-confirm.js"></script>
 <script>
 const COUNTRY={DE:'Германия',FR:'Франция',NL:'Нидерланды',GB:'Великобритания',US:'США',ES:'Испания'};
 const SEPA_COUNTRIES=['DE','FR','NL','ES'];
@@ -48,7 +49,7 @@ const META={
 'in-held':{title:'Проверка входящего',desc:'Платёж найден, но ещё не доступен для использования.',apis:['Order matching / compliance','GET /v3/iban/balance'],rules:['Не приравнивать обнаруженный депозит к доступным средствам.']},
 'out-config':{title:'Параметры вывода',desc:'На первом шаге сумма и валюты + компактный переключатель SEPA/SWIFT на одном экране.',apis:['GET /v3/config/supported-currencies','GET /v3/config/payment-methods?direction=withdraw','GET /v3/exchange-rates'],rules:['SEPA доступен в демо только при EUR и стране из SEPA-списка.','В боевой версии определять доступность по MID и возвращённым paymentCode.','Курсы и комиссии здесь условные.']},
 'out-recipient':{title:'Форма реквизитов физического лица',desc:'Нет переключателя «физлицо / компания» и нет корпоративных полей. Назначение перенесено сюда, чтобы не добавлять отдельный шаг.',apis:['POST /v3/recipients/mandatory-fields','POST /v3/recipients/individual','POST /v3/orders (purposeCode)'],rules:['Обязательные поля зависят от страны, валюты и платёжного метода.','Расширенные SWIFT-поля показаны как условные.','Имена и реквизиты сохраняются при возврате на предыдущий шаг.']},
-'out-review':{title:'Проверка перед отправкой',desc:'Метод → ФИО → Страна → Счёт → Назначение → Расчёт. Подтверждение производится кнопкой, без чекбокса.',apis:['GET /v3/exchange-rates','POST /v3/orders'],rules:['Перед реальным созданием заказа обновить quote.','Повторное нажатие не должно создавать второй перевод.']},
+'out-review':{title:'Проверка перед отправкой',desc:'Метод → ФИО → Страна → Счёт → Назначение → Расчёт. Подтверждение производится свайпом, без чекбокса.',apis:['GET /v3/exchange-rates','POST /v3/orders'],rules:['Перед реальным созданием заказа обновить quote.','Повторное нажатие не должно создавать второй перевод.']},
 'out-progress':{title:'Статус исходящего перевода',desc:'Запрос на перевод принят, но ещё не завершён.',apis:['POST /v3/orders','Webhook / Order status'],rules:['Ответ «заказ создан» не равен «деньги доставлены».','Повторять платеж до терминального статуса нельзя.']},
 'out-success':{title:'Деньги получены банком',desc:'Финальное состояние, показываемое только после подтверждённого статуса провайдера.',apis:['fund_settled'],rules:['Квитанция и фактическая сумма поступают с бэкенда.']},
 'out-failed':{title:'Неуспешный перевод',desc:'Показывать причину, если она доступна, и возможность изменить реквизиты.',apis:['fund_failed'],rules:['Повтор — новая операция с новым partnerId.']},
@@ -640,7 +641,18 @@ setIncomingCurrency=uxSetIncomingCurrency;
 setOutCurrency=uxSetOutCurrency;
 setOutCountry=uxSetOutCountry;
 renderScreen=uxRenderScreen;
-render=uxRender;
+render=function(){
+  uxRender();
+  if(S.screen==='out-review'){
+    const button=$('footer').querySelector('button.btn');
+    if(button){
+      button.removeAttribute('onclick');
+      window.AltvuSwipeConfirm.mount(button,()=>{
+        if(S.screen==='out-review')checkReview();
+      });
+    }
+  }
+};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.picker)uxClosePicker();else if(S.modal)uxCloseMethods()}});
 
 // Deterministic screenshot routes for Playwright: ?capture=1&flow=out&screen=out-config&rail=SEPA
