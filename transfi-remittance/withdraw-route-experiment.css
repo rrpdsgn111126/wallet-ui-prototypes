@@ -360,11 +360,11 @@ html.sbp-conversion-specimen #v-dep-sbp #sbp-cv{margin:0!important}
 
 /* The network-selection picker remains native; there is no separate warning sheet. */
 #v-exp-route .exp-note[hidden]{display:none!important}
-#v-withdraw-check .amsub{font:var(--ds-type-body-secondary)}
+#v-transfer-check .amsub,#v-withdraw-check .amsub{font:var(--ds-type-body-secondary)}
 /* Bank shell defines --surface in both themes; native wallet intentionally
    does not in light mode. Bind the shared quote component's expected aliases
    only in this view so the canonical table retains its real surface/shadow. */
-#v-withdraw-check{
+#v-transfer-check,#v-withdraw-check{
   --surface:var(--ds-sem-surface);
   --sh-1:var(--ds-color-sh-1);
 }
@@ -381,8 +381,10 @@ html.sbp-conversion-specimen #v-dep-sbp #sbp-cv{margin:0!important}
 #v-withdraw-check .box.tf-quote .wdc-address-row .rv{
   white-space:normal;overflow-wrap:anywhere;word-break:normal;
 }
-#v-withdraw-check > .foot > .warn{margin:0 0 12px}
-#v-withdraw-check > .foot > #wdc-go.exp-confirm-slide{
+#v-transfer-check > .foot > .warn,#v-withdraw-check > .foot > .warn{margin:0 0 12px!important}
+#v-transfer-check > .foot > #trc-go.exp-confirm-slide,
+#v-withdraw-check > .foot > #wdc-go.exp-confirm-slide,
+.tf-phone #footer > .exp-confirm-slide{
   display:flex;flex:none;width:100%;height:var(--ds-size-button);
   min-height:var(--ds-size-button);margin:0;
 }
