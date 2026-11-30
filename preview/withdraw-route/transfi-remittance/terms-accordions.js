@@ -14,7 +14,7 @@
       '#v-terms .terms-accordion{margin:0 0 12px;overflow:hidden}'+
       '#v-terms .terms-accordion>summary{list-style:none;cursor:pointer}'+
       '#v-terms .terms-accordion>summary::-webkit-details-marker{display:none}'+
-      '#v-terms .terms-accordion>summary .rt{flex:1;min-width:0}'+
+      '#v-terms .terms-accordion>summary .rt{flex:1;min-width:0;font-weight:600}'+
       '#v-terms .terms-accordion>summary .method-chevron{margin-left:auto;transform:rotate(90deg);transition:transform .15s ease}'+
       '#v-terms .terms-accordion[open]>summary .method-chevron{transform:rotate(-90deg)}'+
       '#v-terms .terms-accordion>summary:focus-visible{outline:2px solid var(--brand-600,var(--n850));outline-offset:-3px}'+
@@ -26,7 +26,10 @@
       '#v-terms .terms-body>.seg{margin:12px var(--ds-row-pad-inline)}'+
       '#v-terms .terms-body>.tf-sub{padding-inline:var(--ds-row-pad-inline)}'+
       '#v-terms .terms-accordion>summary>.ri{flex:0 0 var(--ds-icon-frame-size);width:var(--ds-icon-frame-size);height:var(--ds-icon-frame-size);min-width:var(--ds-icon-frame-size)}'+
-      '#v-terms .terms-rub-icon{font:var(--ds-type-row);font-size:var(--ds-icon-art-size);color:var(--n850)}'+
+      '#v-terms .tp-card.terms-body{box-shadow:none}'+
+      '#v-terms .tp-card>.tbl,#v-terms .tp-card>.box{border-radius:20px;margin-bottom:12px}'+
+      '#v-terms .tp-card>.gt{box-shadow:none}'+
+      '#v-terms .tp-card>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -46,7 +49,7 @@
           const art=icon.querySelector('.cn');
           if(art){
             art.classList.add('ds-icon-frame');
-            if(key==='sbp')art.replaceChildren(el('span','terms-rub-icon','₽'));
+            // Preserve the same SBP artwork as the live deposit selector.
           }
           return icon;
         }
@@ -191,7 +194,24 @@
           rate.querySelector('b').textContent='1 '+coin+' = 1 $';
         }else if(source)mirrors.push({source,target:n,coin,kind});
       });
-      if(kind==='wd')copy.querySelector('[data-way="out-transfer"]')?.remove();
+      if(kind==='wd'){
+        copy.querySelector('[data-way="out-transfer"]')?.remove();
+        const rows=[...copy.querySelectorAll(':scope > .rl')];
+        const fee=rows.find(row=>row.querySelector('span')?.textContent.startsWith('Комиссия сети'));
+        const rate=rows.find(row=>row.querySelector('span')?.textContent.startsWith('Курс'));
+        if(fee){
+          fee.querySelector('span').textContent='Комиссия сети';
+          fee.querySelector('b').textContent='Загрузка…';
+          fee.dataset.termsWithdrawalFee='1';
+        }
+        if(rate){
+          rate.querySelector('span').textContent='Курс (1 : 1)';
+          rate.querySelector('b').textContent='1 $ = 1 '+coin;
+        }
+        const min=el('div','rl');
+        min.append(el('span','','Минимальная сумма вывода'),el('b','','Загрузка…'));
+        min.dataset.termsWithdrawalMin='1';copy.append(min);
+      }
       if(kind==='dep'){
         const rate=[...copy.children].find(row=>row.querySelector('span')?.textContent==='Курс зачисления (1 : 1)');
         const networkFee=[...copy.children].find(row=>row.querySelector('i')?.textContent==='её берёт сеть, а не мы');
@@ -219,7 +239,7 @@
         const a=accordion(pane,kind+'-'+coin,coin,cap?.querySelector('.cn'),(kind==='dep'?'dep':'out')+'-'+coin);
         const shared=copyShared(common,coin,kind);
         if(shared)a.body.append(shared);
-        if(kind==='dep'&&shared){
+        if(shared){
           const networkRow=el('div','rl'),value=el('b','','Загрузка…');
           networkRow.append(el('span','','Доступные сети'),value);
           shared.append(networkRow);
@@ -229,13 +249,22 @@
           const syncNetworks=()=>{
             const rows=networkRows(table);
             value.textContent=rows.length?rows.map(n=>n.name).join(', '):networkStatus(table);
-            const confirmations=guideBody.querySelector('[data-terms-confirmations="'+coin+'"]');
-            if(confirmations&&!guideSheet.hidden)depositConfirmations(table,confirmations);
+            if(kind==='wd'){
+              const sourceRows=[...table.querySelectorAll('.rl:not(.sk)')].filter(r=>r.querySelector('span i'));
+              const fees=[...new Set(sourceRows.map(r=>r.querySelector('b')?.textContent.trim()).filter(Boolean))];
+              const mins=[...new Set(sourceRows.map(r=>r.querySelector('span i')?.textContent.replace(/^мин\. вывод\s*/, '').trim()).filter(Boolean))];
+              const unified=(values,format)=>values.length===1?format(values[0]):values.length>1?'Зависит от сети':networkStatus(table);
+              const fee=shared.querySelector('[data-terms-withdrawal-fee] b');
+              const min=shared.querySelector('[data-terms-withdrawal-min] b');
+              if(fee)fee.textContent=unified(fees,x=>x.replace(/([,.]00)(?=\s|$)/,''));
+              if(min)min.textContent=unified(mins,x=>x.replace(/[,.]00$/,'')+' '+coin);
+            }else{
+              const confirmations=guideBody.querySelector('[data-terms-confirmations="'+coin+'"]');
+              if(confirmations&&!guideSheet.hidden)depositConfirmations(table,confirmations);
+            }
           };
           new MutationObserver(syncNetworks).observe(table,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-done']});
           syncNetworks();
-        }else{
-          a.body.append(el('div','gt','Сети: комиссия и минимум'));
         }
         if(cap){cap.classList.add('terms-coin-cap');a.body.append(cap);}
         a.body.append(table);
@@ -246,8 +275,8 @@
       const transfer=wdCommon.querySelector('[data-way="out-transfer"]');
       if(transfer){
         const a=accordion(wd,'transfer','ALT.VU',null,'out-transfer');
+        transfer.querySelector('span').textContent='Комиссия';
         const box=el('div','tbl');box.append(transfer);a.body.append(box);
-        guide(a.body,'transfer','Как проходит вывод',wdGuide,null);
       }
     }
     // Keep fee sources in DOM so original asynchronous painters still update them.
@@ -257,37 +286,45 @@
     for(const pane of [dep,wd]){
       [...pane.children].filter(n=>n.matches('.gt,.st-cap')).forEach(n=>n.remove());
     }
-    // Card accordion uses the existing live card-tariff markup (one set of IDs).
-    // Keep the separate card route intact by restoring its nodes when leaving terms.
+    // Third tab reuses the original live card tariff nodes (one set of IDs).
+    // Restore them before leaving the tab so the original card route stays intact.
     const cardLink=[...wrap.children].find(n=>n.querySelector('[data-go="card-tariffs"]'));
-    const cardAcc=accordion(wrap,'card','Карта',cardLink?.querySelector('.ri'));
     if(cardLink)cardLink.remove();
+    const cardTab=el('div','','Карта');cardTab.dataset.tseg='2';
+    root.querySelector('.seg.tseg').append(cardTab);
+    const cardPane=el('div','tpane tp-card terms-body');cardPane.hidden=true;wrap.append(cardPane);
     const cardNodes=[...cardWrap.children];
     const backLink=cardNodes.find(n=>n.querySelector('[data-act="tariffs"]'));
     const backHeading=backLink?.previousElementSibling;
     const restrictionsHeading=cardNodes.find(n=>n.matches('.gt')&&n.textContent.trim()==='Где карта не работает');
     const restrictions=restrictionsHeading?.nextElementSibling;
-    const restrictionTrigger=guide(cardAcc.body,'card-restrictions','Где карта не работает',restrictions,null);
+    const restrictionTrigger=guide(cardPane,'card-restrictions','Где карта не работает',restrictions,null);
     const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     function restoreCard(){moving.forEach((n,i)=>anchors[i].after(n));}
     function mountCard(){
-      if(!root.classList.contains('on')||!cardAcc.d.open)return;
-      moving.forEach(n=>cardAcc.body.append(n));
+      if(!root.classList.contains('on')||cardPane.hidden)return;
+      moving.forEach(n=>cardPane.append(n));
       if(restrictionTrigger){
         const note=moving.find(n=>n.matches('.note'));
-        cardAcc.body.insertBefore(restrictionTrigger,note||null);
+        cardPane.insertBefore(restrictionTrigger,note||null);
       }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
       syncCard();
     }
     function syncCard(){
-      if(!cardAcc.body.contains(moving[0]))return;
-      if(typeof tfSeg!=='undefined')cardAcc.body.querySelectorAll('.pl-cash').forEach(n=>n.hidden=tfSeg!=='plastic');
+      if(!cardPane.contains(moving[0]))return;
+      if(typeof tfSeg!=='undefined')cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=tfSeg!=='plastic');
     }
-    cardAcc.d.addEventListener('toggle',()=>{if(cardAcc.d.open)mountCard();else restoreCard();});
-    cardAcc.body.addEventListener('click',()=>queueMicrotask(syncCard));
+    const originalTermsSeg=termsSeg;
+    termsSeg=function(i){
+      closeGuide();
+      originalTermsSeg(i);
+      cardPane.hidden=i!==2;
+      if(i===2)mountCard();else restoreCard();
+    };
+    cardPane.addEventListener('click',()=>queueMicrotask(syncCard));
     // Reuse the existing limit sheet in the current view rather than navigating.
     if(typeof lmSheet==='function'){
       const original=lmSheet;
@@ -302,7 +339,7 @@
     }
     new MutationObserver(()=>{
       if(!root.classList.contains('on')){
-        closeGuide();restoreCard();cardAcc.d.open=false;
+        closeGuide();restoreCard();cardPane.hidden=true;
         if(typeof lmSheet==='function')lmSheet(null);
       }
     }).observe(root,{attributes:true,attributeFilter:['class']});
