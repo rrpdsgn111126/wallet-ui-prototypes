@@ -27,10 +27,7 @@
 <li><a class="kit-page-link" href="screens.html" aria-current="page">Экраны и композиции</a></li>
 <li><a class="kit-page-link" href="styles.html#tokens">Токены</a></li>
 <li><a class="kit-page-link" href="styles.html#text-styles">Текстовые стили</a></li></ol>
-<ol class="kit-categories" aria-label="Категории"><li><a href="#prototype-reference">Эталонные экраны</a><span>5</span></li>
-<li><a href="#g-canonical-fields">Банковские наборы полей</a><span>2</span></li>
-<li><a href="#g-canonical-status">Проверка и результат</a><span>1</span></li>
-</ol></nav>
+<ol class="kit-categories kit-component-links" aria-label="Быстрые переходы к экранам и композициям"><li><a href="#prototype-reference">Эталонные экраны</a></li><li><a href="#bankfields">Источник списания и иконки валют</a></li><li><a href="#recipientfields">Реквизиты получателя · SEPA / SWIFT</a></li><li><a href="#bankstatus">Банковский перевод · проверка и результат</a></li></ol></nav>
 <main>
 <section class="grp" id="prototype-reference">
 <h2 class="grp-h">Эталон — актуальный TransFi Remittance</h2>
@@ -52,10 +49,12 @@
 <h3>Источник списания и иконки валют</h3>
 <p>Каноническое поле «Со счёта alt.vu» — серое <code>.fld.g</code>, логотип в круге 40×40, подпись и доступная сумма. <strong>Никакого правого USD или отдельного <code>.addon</code>.</strong> Валюта указана в сумме.</p>
 <p>В фиксированном поле <strong>«Валюта пополнения» SEPA</strong> используется тот же круглый SVG-флаг ЕС, что в селекторе валюты SWIFT (через <code>uxCurrencyPickerIcon('EUR')</code>), и общая оправа <code>.ds-icon-frame</code>. В фиксированном поле валюты получения SEPA сохранена контурная иконка <code>.tf-currency-icon</code>. Для контурных валютных SVG действует единая геометрия 20×20, <code>viewBox="0 0 24 24"</code>, <code>stroke-width="1.8"</code>, как у иконки исходного поля суммы <code>components/amount.html</code>. Навбар на мобильной ширине использует оригинальный верхний отступ 14px + safe area.</p>
-<p class="cls"><code>.fld.g.tf-source .fi .fl</code> · <code>.fld.w.tf-fixed-currency .tf-currency-icon</code> · <code>.fld.w.tf-picker-trigger</code></p>
+
 <p class="sts"><b>Состояния:</b> SEPA — EUR · SWIFT — выбор валюты</p>
-<dl class="src"><dt>Исходное поле</dt><dd><code>components/fld.html</code></dd><dt>Иконка суммы</dt><dd><code>components/amount.html</code></dd><dt>Рабочие поля</dt><dd><code>transfi-remittance/legacy.html</code></dd><dt>Стили</dt><dd><code>css/transfi-bank-altvu.css</code></dd></dl>
+
 <a class="open" href="../components/bankfields.html">Разметка — components/bankfields.html</a>
+<details class="kit-technical"><summary>Классы и технические сведения</summary><p class="cls"><code>.fld.g.tf-source .fi .fl</code> · <code>.fld.w.tf-fixed-currency .tf-currency-icon</code> · <code>.fld.w.tf-picker-trigger</code></p>
+<dl class="src"><dt>Исходное поле</dt><dd><code>components/fld.html</code></dd><dt>Иконка суммы</dt><dd><code>components/amount.html</code></dd><dt>Рабочие поля</dt><dd><code>transfi-remittance/legacy.html</code></dd><dt>Стили</dt><dd><code>css/transfi-bank-altvu.css</code></dd></dl></details>
 </div>
 <figure class="v"><figcaption>SEPA: счёт и EUR</figcaption><iframe loading="lazy" src="../components/bankfields.html?mode=sepa" title="Канонический счёт и валюта SEPA"></iframe></figure>
 <figure class="v"><figcaption>SWIFT: счёт и выбор валюты</figcaption><iframe loading="lazy" src="../components/bankfields.html?mode=swift" title="Канонический счёт и валюты SWIFT"></iframe></figure></article>
@@ -63,10 +62,12 @@
 <div class="meta"><h3>Реквизиты получателя · SEPA / SWIFT</h3>
 <p>Экран <code>out-recipient</code>: <strong>единое поле «Имя и фамилия получателя»</strong>, обязательные реквизиты и дополнительные поля без левых иконок. В раскрываемых реквизитах нет подписи «необязательно». Стандартные поля <code>.fld.w.tf-field.tf-recipient-field</code> сохраняют подписи, значения и валидацию.</p><p>Кнопка <strong>«Проверить перевод»</strong> неактивна, пока обязательные данные не заполнены; при нажатии объясняет причину. То же поведение у «Продолжить» на предыдущем шаге: <code>aria-disabled</code>, но не HTML <code>disabled</code>.</p>
 <p><strong>Дополнительные SWIFT-реквизиты</strong> расположены последними после назначения и его уточнения. Это самостоятельный кликабельный заголовок <code>details.tf-recipient-extra &gt; summary</code> без белого внешнего контейнера. Внутри раскрываются отдельные белые поля. Для SEPA используется тот же принцип с заголовком «Дополнительные реквизиты».</p>
-<p class="cls"><code>.tf-recipient-field</code> · <code>.tf-recipient-extra</code> · <code>.tf-recipient-extra[open]</code></p>
+
 <p class="sts"><b>Состояния:</b> SEPA · SWIFT (интерактивный заголовок)</p>
-<dl class="src"><dt>Разметка</dt><dd><code>transfi-remittance/legacy.html · out-recipient</code></dd><dt>Стили</dt><dd><code>css/transfi-bank-altvu.css</code></dd><dt>Контракт</dt><dd><code>docs/TRANSFI_ALT_VU_UI_PARITY.md</code></dd></dl>
+
 <a class="open" href="../components/recipientfields.html">Разметка — components/recipientfields.html</a>
+<details class="kit-technical"><summary>Классы и технические сведения</summary><p class="cls"><code>.tf-recipient-field</code> · <code>.tf-recipient-extra</code> · <code>.tf-recipient-extra[open]</code></p>
+<dl class="src"><dt>Разметка</dt><dd><code>transfi-remittance/legacy.html · out-recipient</code></dd><dt>Стили</dt><dd><code>css/transfi-bank-altvu.css</code></dd><dt>Контракт</dt><dd><code>docs/TRANSFI_ALT_VU_UI_PARITY.md</code></dd></dl></details>
 </div>
 <figure class="v"><figcaption>SEPA</figcaption><iframe loading="lazy" src="../components/recipientfields.html?mode=sepa" title="Реквизиты получателя SEPA без иконок"></iframe></figure>
 <figure class="v"><figcaption>SWIFT</figcaption><iframe loading="lazy" src="../components/recipientfields.html?mode=swift" title="Реквизиты получателя SWIFT без иконок"></iframe></figure>
@@ -80,10 +81,12 @@
 <p>Каноническая проверка SEPA/SWIFT — исходный паттерн <strong>«Проверьте перевод»</strong> из внутреннего ALT.VU-перевода: сумма получателю в EUR, строка «Кому», затем курс, комиссия и <code>.row.tot</code> «Спишется со счёта» в долларах; кнопка «Перевести … EUR».</p>
 <p>После отправки три <strong>разных экрана</strong> вместо одного таймлайна: ожидание с индикатором как у СБП, завершение с лаймовой галочкой и ошибочный результат с серым крестом. Ожидание не выдаётся за успех; статусы обновляются только по тестовому callback или ответу провайдера.</p>
 <p>Ниже не картинки: каждое состояние загружает ту же HTML-разметку и CSS из работающего `transfi-remittance/legacy.html` с тестовыми значениями.</p>
-<p class="cls"><code>.tf-review-box</code> · <code>.tf-review-quote .row.tot</code> · <code>.sbp-wait</code> · <code>.hero.sbp-out</code></p>
+
 <p class="sts"><b>Состояния:</b> Проверка · Ожидание · Успех · Ошибка</p>
-<dl class="src"><dt>Эталон P2P</dt><dd><code>#v-transfer-check, #v-transfer-done</code></dd><dt>Эталон СБП</dt><dd><code>#v-dep-sbp-wait, #v-dep-sbp-out</code></dd><dt>Рабочая разметка</dt><dd><code>transfi-remittance/legacy.html</code></dd><dt>Правила</dt><dd><code>docs/TRANSFI_ALT_VU_UI_PARITY.md</code></dd></dl>
+
 <a class="open" href="../components/bankstatus.html">Разметка — components/bankstatus.html</a>
+<details class="kit-technical"><summary>Классы и технические сведения</summary><p class="cls"><code>.tf-review-box</code> · <code>.tf-review-quote .row.tot</code> · <code>.sbp-wait</code> · <code>.hero.sbp-out</code></p>
+<dl class="src"><dt>Эталон P2P</dt><dd><code>#v-transfer-check, #v-transfer-done</code></dd><dt>Эталон СБП</dt><dd><code>#v-dep-sbp-wait, #v-dep-sbp-out</code></dd><dt>Рабочая разметка</dt><dd><code>transfi-remittance/legacy.html</code></dd><dt>Правила</dt><dd><code>docs/TRANSFI_ALT_VU_UI_PARITY.md</code></dd></dl></details>
 </div>
 <figure class="v"><figcaption>Проверьте перевод</figcaption><iframe loading="lazy" src="../components/bankstatus.html?screen=out-review" title="SEPA экран проверки перевода"></iframe></figure>
 <figure class="v"><figcaption>Обрабатывается</figcaption><iframe loading="lazy" src="../components/bankstatus.html?screen=out-progress" title="SEPA экран ожидания"></iframe></figure>
