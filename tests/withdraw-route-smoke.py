@@ -1279,6 +1279,57 @@ def run():
                 expect(page.locator("#content")).to_contain_text("Кому",timeout=15000)
                 expect(page.locator("#footer .nav-spinner")).to_have_count(0)
                 context.close()
+            # Transfer review parity: ALT.VU and both bank rails share the
+            # existing swipe component at all supported viewport sizes.
+            for width,height in [(390,844),(430,932),(1440,900)]:
+                context=browser.new_context(viewport={"width":width,"height":height}, reduced_motion="reduce")
+                page=context.new_page()
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                page.goto(HOST+"altvu",wait_until="domcontentloaded")
+                expect(page.locator("#v-exp-route.on")).to_be_visible(timeout=30000)
+                page.locator("#exp-recipient").fill("demo.receiver@example.invalid")
+                page.locator("#exp-amount").fill("10.00")
+                page.locator("#exp-next").click()
+                review=page.locator("#v-transfer-check.on")
+                expect(review).to_be_visible(timeout=30000)
+                expect(review.locator(".wrap > .box.tf-quote")).to_have_count(2)
+                expect(review.locator("#trc-box .rt")).to_have_text(["Кому","Почта"])
+                expect(review.locator("#trc-fees .rt")).to_have_text(["Комиссия","Спишется со счёта"])
+                expect(review.locator(".foot > .warn")).to_be_visible()
+                expect(review.locator(".foot > .warn")).to_have_css("margin-bottom","12px")
+                slider=review.locator("#trc-go.exp-confirm-slide")
+                expect(slider).to_be_visible()
+                expect(slider).to_have_css("height","52px")
+                slider.click()
+                expect(page.locator("#ps")).to_be_hidden()
+                slider.focus()
+                page.keyboard.press("Enter")
+                expect(slider.locator(".spin.nav-spinner")).to_be_visible()
+                expect(page.locator("#ps")).to_be_visible()
+                page.evaluate("psClose()")
+                expect(page.locator("#ps")).to_be_hidden()
+                context.close()
+                for rail in ("SEPA","SWIFT"):
+                    context=browser.new_context(viewport={"width":width,"height":height}, reduced_motion="reduce")
+                    page=context.new_page()
+                    page.on("pageerror", lambda exc: errors.append(str(exc)))
+                    page.goto(
+                        f"http://127.0.0.1:{PORT}/transfi-remittance/legacy.html"
+                        f"?capture=1&embedded=1&flow=out&screen=out-review&rail={rail}&sample=1",
+                        wait_until="domcontentloaded"
+                    )
+                    page.evaluate("S.country='DE';render()")
+                    slider=page.locator("#footer .btn.exp-confirm-slide")
+                    expect(slider).to_be_visible()
+                    expect(slider).to_have_css("height","52px")
+                    slider.click()
+                    assert page.evaluate("S.screen")=="out-review"
+                    slider.focus()
+                    page.keyboard.press("Enter")
+                    expect(slider.locator(".spin.nav-spinner")).to_be_visible()
+                    expect(page.locator(".tf-bank-wait")).to_be_visible()
+                    assert page.evaluate("S.screen")=="out-progress"
+                    context.close()
             browser.close()
         assert not errors, f"Uncaught JS errors: {errors}"
         print("PASS: USDT/USDC/ALT.VU + SEPA/SWIFT route/FX, pickers, fee-aware use-all, navigation, 390/430/1440")
