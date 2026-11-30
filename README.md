@@ -14,7 +14,7 @@
 
 ## Единый UI Kit для экспериментальных сценариев
 
-Ветка `work/design-system` — единственный источник `css/alt-vu-wallet.css` (импортирует `design-system.css` и `tokens/tokens.css`) и компонентов. Ветка `experiment/withdraw-route` подключает опубликованные стили по относительному адресу из `preview/design-system/` и использует их в экспериментальном выводе USDT, USDC и ALT.VU. Раздел `ui-kit/screens.html#g-experimental-compositions` показывает составные примеры из этой ветки, без альтернативной библиотеки; отдельные экспериментальные контролы остались в `ui-kit/index.html#g-experiments`. Слияние исходных веток пока не производится.
+Ветка `work/design-system` — единственный источник `css/alt-vu-wallet.css` (импортирует `design-system.css` и `tokens/tokens.css`) и компонентов. Ветка `experiment/withdraw-route` подключает опубликованные стили по относительному адресу из `preview/design-system/` и использует их в экспериментальном выводе USDT, USDC и ALT.VU. Раздел `ui-kit/index.html#g-experiments` показывает экспериментальные компоненты и их живые варианты из этой ветки, без альтернативной библиотеки. Эталонные экраны и банковские наборы находятся в `ui-kit/screens.html`. Слияние исходных веток пока не производится.
 
 ## Структура
 
