@@ -116,11 +116,11 @@ def verify_crypto_review(page, coin, screenshot=None):
     expect(network_row.locator(".rt")).to_have_text("Сеть")
     expect(network_row.locator(".rv .wdc-asset-name")).to_have_text(network_names[network])
     expect(network_row.locator(".wdc-asset-icon .nlg")).to_have_class(
-        re.compile(r"\\b"+network+r"\\b"))
+        re.compile("nlg " + network))
     expect(coin_row.locator(".rt")).to_have_text("Монета")
     expect(coin_row.locator(".rv .wdc-asset-name")).to_have_text(coin)
     expect(coin_row.locator(".wdc-asset-icon img")).to_have_attribute(
-        "src", re.compile(r"img-df9900c4\\.png$" if coin=="USDT" else r"img-a82008b8\\.png$"))
+        "src", "../assets/img-df9900c4.png" if coin=="USDT" else "../assets/img-a82008b8.png")
     assert review.locator("#wdc-box").evaluate("""box=>{
       const net=box.querySelector('.wdc-asset-row'),coin=box.querySelector('.wdc-coin-row');
       const address=box.querySelector('.wdc-address-row');
