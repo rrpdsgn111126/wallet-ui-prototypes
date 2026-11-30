@@ -144,7 +144,14 @@ def verify_crypto_review(page, coin, screenshot=None):
     expect(slider).to_have_css("border-top-width","1px")
     expect(slider.locator(".exp-slide-label")).to_have_text("Подтвердить")
     expect(slider.locator(".exp-slide-fill")).to_have_css("background-color","rgb(203, 241, 74)")
-    expect(slider.locator(".exp-slide-fill")).to_have_css("width","44px")
+    expect(slider.locator(".exp-slide-fill")).to_have_css("width","50px")
+    assert slider.evaluate("""el=>{
+      const f=el.querySelector('.exp-slide-fill'),r=f.getBoundingClientRect(),b=el.getBoundingClientRect();
+      const scale=b.height/el.offsetHeight;
+      return f.offsetHeight===el.clientHeight && f.offsetWidth===el.clientHeight &&
+        Math.abs(r.top-b.top-scale*el.clientTop)<1 &&
+        Math.abs(r.left-b.left-scale*el.clientLeft)<1;
+    }"""), "Idle fill must be square and flush to the inner edges"
     assert slider.evaluate("el=>el.classList.contains('nav-loading-exempt')&&!!window.AltvuSwipeConfirm")
     if screenshot:
         page.screenshot(path=str(screenshot))
@@ -160,9 +167,10 @@ def verify_crypto_review(page, coin, screenshot=None):
     page.mouse.down()
     page.mouse.move(x+(track["width"]-thumb["width"])*.4,y,steps=12)
     expect(slider.locator(".exp-slide-thumb")).to_have_css("opacity","0")
+    assert slider.evaluate("el=>el.querySelector('.exp-slide-fill').offsetHeight===el.clientHeight"), "Fill height changes while dragging"
     page.mouse.up()
     expect(page.locator("#ps")).to_be_hidden()
-    expect(slider.locator(".exp-slide-fill")).to_have_css("width","44px")
+    expect(slider.locator(".exp-slide-fill")).to_have_css("width","50px")
     page.mouse.move(x,y)
     page.mouse.down()
     page.mouse.move(x+track["width"]-thumb["width"],y,steps=12)
@@ -175,8 +183,9 @@ def verify_crypto_review(page, coin, screenshot=None):
         full:Math.abs(f.getBoundingClientRect().width-el.clientWidth*el.getBoundingClientRect().width/el.offsetWidth)<3,
         arrow:css(a).visibility,opacity:css(a).opacity,spinner:css(s).visibility};
     }""")
-    assert loading=={"background":"rgb(203, 241, 74)","fill":"visible","full":True,"arrow":"visible","opacity":"1","spinner":"visible"}, loading
+    assert loading=={"background":"rgb(203, 241, 74)","fill":"visible","full":True,"arrow":"hidden","opacity":"0","spinner":"visible"}, loading
     expect(slider.locator(".exp-slide-label")).to_have_css("visibility","hidden")
+    assert slider.evaluate("el=>el.querySelector('.exp-slide-fill').offsetHeight===el.clientHeight"), "Fill height changes while loading"
     expect(page.locator("#ps")).to_be_visible()
     page.evaluate("psClose()")
     expect(page.locator("#ps")).to_be_hidden()
@@ -193,13 +202,15 @@ def verify_swipe_component_loading(page):
     expect(slider).to_have_css("background-color","rgb(203, 241, 74)")
     expect(slider.locator(".exp-slide-label")).to_have_css("visibility","hidden")
     expect(slider.locator(".spin.nav-spinner")).to_be_visible()
+    expect(slider.locator(".exp-slide-thumb")).to_be_hidden()
     page.wait_for_timeout(450)
     expect(slider).to_have_attribute("aria-busy","true")
+    expect(slider.locator(".exp-slide-thumb")).to_be_hidden()
     expect(slider).to_have_css("background-color","rgb(203, 241, 74)")
     expect(slider.locator(".spin.nav-spinner")).to_be_visible()
     expect(page.locator("#status")).to_have_text("Подтверждено",timeout=4000)
     expect(slider).not_to_have_attribute("aria-busy","true")
-    expect(slider.locator(".exp-slide-fill")).to_have_css("width","44px")
+    expect(slider.locator(".exp-slide-fill")).to_have_css("width","50px")
     expect(slider.locator(".exp-slide-thumb")).to_be_visible()
 
 
