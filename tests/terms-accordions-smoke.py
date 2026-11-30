@@ -18,6 +18,12 @@ def assert_table_rows(scope):
     """Every tariff data row must use the actual shared DS table slots/tokens."""
     tables=scope.locator(".terms-body .tbl:visible, .terms-body .box:visible")
     assert tables.count()>0
+    geometry=scope.evaluate("""el => {
+      const body=el.querySelector('.terms-body'), outer=el.getBoundingClientRect(), inner=body.getBoundingClientRect();
+      return {left:Math.abs(outer.left-inner.left),right:Math.abs(outer.right-inner.right),
+              padding:getComputedStyle(body).paddingInlineStart};
+    }""")
+    assert geometry["left"]<=1 and geometry["right"]<=1 and geometry["padding"]=="0px", geometry
     metrics=scope.evaluate("""el => {
       const rows=[...el.querySelectorAll('.terms-body .tbl > .rl, .terms-body .box > .row')].filter(r=>r.getClientRects().length && !r.hidden);
       return rows.map(r=>{
@@ -83,11 +89,34 @@ try:
                         assert float(quote["rate"])==88.88
                         assert acc.locator(".tbl > .rl").count()==3
                         page.screenshot(path=str(OUT/f"terms-sbp-{width}-{'dark' if dark else 'light'}.png"))
+                    if key!="sbp":
+                        coin=key.split("-")[1]
+                        table=acc.locator(".terms-body > .tbl:visible")
+                        expect(table).to_have_count(1)
+                        rows=table.locator(".rl")
+                        expect(rows).to_have_count(5)
+                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети")):
+                            expect(rows.nth(i).locator("span").first).to_contain_text(label)
+                        expect(rows.nth(2).locator("i")).to_have_text("1 : 1")
+                        expect(rows.nth(2).locator("b")).to_have_text(f"1 {coin} = 1 $")
+                        expect(rows.nth(3).locator("b")).to_have_text(f"1 {coin}")
+                        networks=page.evaluate("""async coin => (await netAll()).filter(n=>n.coin===coin&&n.can_deposit!==false)
+                          .sort((a,b)=>netOrder(a.key)-netOrder(b.key)).map(n=>({name:netName(n.key),confirmations:confirmsWord(n.confirmations)}))""",coin)
+                        assert networks
+                        expect(rows.nth(4).locator("b")).to_have_text(", ".join(n["name"] for n in networks))
+                        expect(acc.get_by_text("Сети и минимумы",exact=True)).to_have_count(0)
+                        page.screenshot(path=str(OUT/f"terms-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                     trigger=acc.locator(".terms-guide-trigger")
                     trigger.click()
                     sheet=root.locator(".terms-guide-sheet")
                     expect(sheet).to_be_visible()
                     expect(sheet.locator(".sh2")).to_have_text("Как проходит пополнение")
+                    if key!="sbp":
+                        confirmation_rows=sheet.locator("[data-terms-confirmations] > .rl")
+                        expect(confirmation_rows).to_have_count(len(networks))
+                        for i,n in enumerate(networks):
+                            expect(confirmation_rows.nth(i).locator("span")).to_have_text(n["name"])
+                            expect(confirmation_rows.nth(i).locator("b")).to_have_text(n["confirmations"])
                     page.keyboard.press("Escape")
                     expect(sheet).to_be_hidden()
                     expect(trigger).to_be_focused()
