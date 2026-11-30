@@ -18,7 +18,7 @@
       '#v-terms .terms-accordion>summary .terms-chevron{flex:none;width:18px;height:18px;color:var(--n400);transition:transform .15s ease}'+
       '#v-terms .terms-accordion[open]>summary .terms-chevron{transform:rotate(180deg)}'+
       '#v-terms .terms-accordion>summary:focus-visible{outline:2px solid var(--brand-600,var(--n850));outline-offset:-3px}'+
-      '#v-terms .terms-body{padding:0 12px 12px;min-width:0}'+
+      '#v-terms .terms-body{padding:0 0 12px;min-width:0}'+
       '#v-terms .terms-body>.gt:first-child{margin-top:0}'+
       '#v-terms .terms-body>.tbl,#v-terms .terms-body>.box{box-shadow:none}'+
       '#v-terms .terms-body>.note:last-child{margin-bottom:0}'+
@@ -62,7 +62,34 @@
       if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();closeGuide();}
       if(ev.key==='Tab'){ev.preventDefault();close.focus();}
     },true);
-    function guide(parent,key,title,source,note){
+    function networkRows(table){
+      if(table.hidden)return [];
+      return [...table.querySelectorAll('.rl:not(.sk) > span')].map(label=>({
+        name:(label.firstChild?.textContent||'').trim(),
+        confirmations:label.querySelector('i')?.textContent||''
+      })).filter(n=>n.name&&n.confirmations);
+    }
+    function networkStatus(table){
+      if(table.hidden)return '—';
+      if(table.querySelector('.rl.sk'))return 'Загрузка…';
+      if(table.textContent.includes('Не удалось загрузить'))return 'Недоступны';
+      return table.dataset.done?'—':'Загрузка…';
+    }
+    function depositConfirmations(table,container){
+      const rows=networkRows(table);
+      container.replaceChildren();
+      if(!rows.length){
+        const row=el('div','rl');
+        row.append(el('span','','Подтверждения сети'),el('b','',networkStatus(table)));
+        container.append(row);return;
+      }
+      rows.forEach(n=>{
+        const row=el('div','rl');
+        row.append(el('span','',n.name),el('b','',n.confirmations));
+        container.append(row);
+      });
+    }
+    function guide(parent,key,title,source,note,networkTable){
       if(!source)return;
       const box=el('div','box');
       const button=el('button','row terms-guide-trigger');button.type='button';button.dataset.termsGuide=key;
@@ -73,6 +100,13 @@
         previous=button;guideTitle.textContent=title;
         const copy=source.cloneNode(true);copy.removeAttribute('hidden');copy.removeAttribute('data-way');
         guideBody.replaceChildren(copy);
+        if(networkTable){
+          guideBody.append(el('div','gt','Подтверждения сети'));
+          const confirmations=el('div','tbl');
+          confirmations.dataset.termsConfirmations=networkTable.dataset.coin;
+          depositConfirmations(networkTable,confirmations);
+          guideBody.append(confirmations);
+        }
         if(note){const n=note.cloneNode(true);n.removeAttribute('id');n.removeAttribute('hidden');n.removeAttribute('data-way');guideBody.append(n);}
         if(typeof sheetOpen==='function')sheetOpen(guideDim,guideSheet);else guideDim.hidden=guideSheet.hidden=false;
         close.focus({preventScroll:true});
@@ -127,14 +161,25 @@
       copy.removeAttribute('data-way');copy.removeAttribute('hidden');
       copy.querySelectorAll('[id]').forEach(n=>{
         const source=document.getElementById(n.id);n.removeAttribute('id');
-        if(source)mirrors.push({source,target:n,coin,kind});
+        if(kind==='dep'&&source?.id==='tf-rate-dep'){
+          n.textContent='1 : 1';
+          n.closest('.rl').querySelector('b').textContent='1 '+coin+' = 1 $';
+        }else if(source)mirrors.push({source,target:n,coin,kind});
       });
       if(kind==='wd')copy.querySelector('[data-way="out-transfer"]')?.remove();
+      if(kind==='dep'){
+        const rate=[...copy.children].find(row=>row.querySelector('i')?.textContent==='1 : 1');
+        const networkFee=[...copy.children].find(row=>row.querySelector('i')?.textContent==='её берёт сеть, а не мы');
+        if(rate&&networkFee)copy.insertBefore(networkFee,rate);
+        const min=el('div','rl');
+        min.append(el('span','','Минимальная сумма'),el('b','','1 '+coin));
+        copy.append(min);
+      }
       return copy;
     }
     function syncMirrors(){
       mirrors.forEach(({source,target,coin,kind})=>{
-        const value=source.id==='tf-rate-dep'?'1 '+coin+' = 1.00 $':source.textContent;
+        const value=source.textContent;
         if(target.textContent!==value)target.textContent=value;
       });
     }
@@ -148,10 +193,27 @@
         const a=accordion(pane,kind+'-'+coin,coin,cap?.querySelector('.cn'),(kind==='dep'?'dep':'out')+'-'+coin);
         const shared=copyShared(common,coin,kind);
         if(shared)a.body.append(shared);
-        a.body.append(el('div','gt',kind==='dep'?'Сети и минимумы':'Сети: комиссия и минимум'));
+        if(kind==='dep'&&shared){
+          const networkRow=el('div','rl'),value=el('b','','Загрузка…');
+          networkRow.append(el('span','','Доступные сети'),value);
+          shared.append(networkRow);
+          // Retain the native network renderer and its preceding cap.
+          table.style.display='none';
+          table.setAttribute('aria-hidden','true');
+          const syncNetworks=()=>{
+            const rows=networkRows(table);
+            value.textContent=rows.length?rows.map(n=>n.name).join(', '):networkStatus(table);
+            const confirmations=guideBody.querySelector('[data-terms-confirmations="'+coin+'"]');
+            if(confirmations&&!guideSheet.hidden)depositConfirmations(table,confirmations);
+          };
+          new MutationObserver(syncNetworks).observe(table,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-done']});
+          syncNetworks();
+        }else{
+          a.body.append(el('div','gt','Сети: комиссия и минимум'));
+        }
         if(cap){cap.classList.add('terms-coin-cap');a.body.append(cap);}
         a.body.append(table);
-        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,note);
+        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,note,kind==='dep'?table:null);
       }
     }
     if(wdCommon){
