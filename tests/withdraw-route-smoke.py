@@ -126,8 +126,10 @@ def verify_crypto_review(page, coin, screenshot=None):
       const address=box.querySelector('.wdc-address-row');
       if(!net||!coin||!address||net.nextElementSibling!==coin||coin.nextElementSibling!==address)return false;
       const css=e=>getComputedStyle(e);
-      const rowKeys=['minHeight','paddingTop','paddingBottom','borderBottomWidth','borderBottomColor'];
+      // The final address row intentionally has no bottom divider.
+      const rowKeys=['minHeight','paddingTop','paddingBottom'];
       if(![net,coin].every(row=>rowKeys.every(k=>css(row)[k]===css(address)[k])))return false;
+      if(css(net).borderBottomWidth!==css(coin).borderBottomWidth)return false;
       return [net,coin].every(row=>{
         const value=row.querySelector('.rv'),name=value.querySelector('.wdc-asset-name');
         const icon=value.querySelector('.wdc-asset-icon');
