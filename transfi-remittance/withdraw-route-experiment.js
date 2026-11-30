@@ -628,6 +628,38 @@
       reviewSwipe.reset();
       const result=nativeCheck.apply(this,arguments);
       fees.replaceChildren();
+      // Preserve native review rows, then extend the same title/value component
+      // with network and coin artwork for USDT/USDC only.
+      const withdrawal=arguments[0];
+      const route=/^v-out-(usdt|usdc)-(tron|bnb|polygon|ton)$/.exec(withdrawal?.id||'');
+      if(route){
+        const [,method,network]=route;
+        const networkRow=Array.from(details.children).find(row=>
+          row.querySelector(':scope > .rt')?.textContent.trim()==='Сеть');
+        if(networkRow){
+          const coinRow=networkRow.cloneNode(true);
+          coinRow.classList.add('wdc-coin-row');
+          coinRow.querySelector(':scope > .rt').textContent='Монета';
+          networkRow.after(coinRow);
+          function setReviewAsset(row,label,iconHtml){
+            const value=row.querySelector(':scope > .rv');
+            if(!value)return;
+            value.replaceChildren();
+            const name=document.createElement('span');
+            name.className='wdc-asset-name';
+            name.textContent=label;
+            const icon=document.createElement('span');
+            icon.className='ds-icon-frame wdc-asset-icon';
+            icon.setAttribute('aria-hidden','true');
+            icon.innerHTML=iconHtml;
+            value.append(name,icon);
+            row.classList.add('wdc-asset-row');
+          }
+          setReviewAsset(networkRow,netName(network),netLogo(network));
+          setReviewAsset(coinRow,methods[method].coin,
+            '<img src="'+esc(methods[method].logo)+'" width="20" height="20" alt="" style="border-radius:999px">');
+        }
+      }
       // Native wdCheck owns all amounts, address and optional fees.
       // Only reorganize its freshly rendered rows into the two shared cards.
       let isFee=false;
