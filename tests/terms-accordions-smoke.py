@@ -41,6 +41,13 @@ def assert_table_rows(scope):
       });
     }""")
     assert metrics, "No shared table rows rendered"
+    header=scope.locator("summary")
+    assert header.evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
+    guide=scope.locator(".terms-guide-trigger")
+    if guide.count():
+        assert guide.evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
+        assert guide.evaluate("el => getComputedStyle(el).boxShadow!=='none'")
+        assert guide.locator(".method-chevron").evaluate("el => getComputedStyle(el).width")==header.locator(".method-chevron").evaluate("el => getComputedStyle(el).width")
     for row in metrics:
         assert row["display"]=="flex" and row["min"]==row["token"]==60, row
         assert row["top"]==row["pad"]==10 and row["left"]==row["inline"]==16, row
@@ -78,7 +85,9 @@ try:
                     expect(acc).to_have_attribute("open","")
                     expect(acc.locator(".tbl").first).to_be_visible()
                     assert_table_rows(acc)
+                    assert acc.locator("summary .ri").evaluate("el => el.getBoundingClientRect().width")==32
                     if key=="sbp":
+                        expect(acc.locator(".terms-rub-icon")).to_have_text("₽")
                         rate=acc.locator("#tf-sbp-rate")
                         expect(rate).to_be_visible()
                         expect(rate.locator("span")).to_contain_text("Курс")
@@ -97,7 +106,9 @@ try:
                         expect(rows).to_have_count(5)
                         for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети")):
                             expect(rows.nth(i).locator("span").first).to_contain_text(label)
-                        expect(rows.nth(2).locator("i")).to_have_text("1 : 1")
+                        expect(rows.nth(2).locator("span")).to_have_text("Курс зачисления (1 : 1)")
+                        expect(rows.nth(2).locator("i")).to_have_count(0)
+                        expect(rows.nth(1).locator("i")).to_have_count(0)
                         expect(rows.nth(2).locator("b")).to_have_text(f"1 {coin} = 1 $")
                         expect(rows.nth(3).locator("b")).to_have_text(f"1 {coin}")
                         networks=page.evaluate("""async coin => (await netAll()).filter(n=>n.coin===coin&&n.can_deposit!==false)
@@ -135,6 +146,17 @@ try:
                 expect(card.locator("#tf-issue")).to_be_visible()
                 expect(page.locator("#tf-issue")).to_have_count(1)
                 assert_table_rows(card)
+                restrictions=card.locator('[data-terms-guide="card-restrictions"]')
+                expect(restrictions).to_be_visible()
+                expect(card.get_by_text("Россия, Украина и ещё 13 стран",exact=True)).to_have_count(0)
+                restrictions.click()
+                sheet=root.locator(".terms-guide-sheet")
+                expect(sheet).to_be_visible()
+                expect(sheet.locator(".sh2")).to_have_text("Где карта не работает")
+                expect(sheet.get_by_text("Россия, Украина и ещё 13 стран")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(sheet).to_be_hidden()
+                expect(restrictions).to_be_focused()
                 page.screenshot(path=str(OUT/f"terms-card-{width}-{'dark' if dark else 'light'}.png"))
                 card.locator("summary").click()
                 page.evaluate("show('card-tariffs')")

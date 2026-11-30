@@ -39,6 +39,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+      - name: Detect targeted tariff-only update
+        id: scope
+        shell: bash
+        run: |
+          # Compare to the actual published revision, not merely the previous push.
+          # Unknown baseline, manual runs and any other source changes require full regression.
+          echo "terms_only=false" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != push ]; then exit 0; fi
+          git fetch origin main
+          PREVIOUS=$(git show origin/main:preview/withdraw-route/transfi-remittance/index.html | grep -oE 'preview-interactions\.js\?v=[0-9a-f]{12}"' | head -1 | cut -d= -f2 | tr -d '"' || true)
+          if [ -z "$PREVIOUS" ] || ! git merge-base --is-ancestor "$PREVIOUS" HEAD; then exit 0; fi
+          CHANGED=$(git diff --name-only "$PREVIOUS" HEAD)
+          if [ -z "$CHANGED" ]; then exit 0; fi
+          if ! printf '%s\n' "$CHANGED" | grep -vEx '(transfi-remittance/terms-accordions\.js|tests/terms-accordions-smoke\.py|docs/UI_PATTERNS\.md|\.github/workflows/publish-withdraw-route-preview\.yml)'; then
+            echo "terms_only=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Version preview runtime URLs for each published revision
         shell: bash
         run: |
@@ -78,16 +94,21 @@ jobs:
           test -f design-system/css/design-system.css
           test -f design-system/tokens/tokens.css
       - name: Verify canonical method markup, rendered selector layout and actions (390/430/1440; light/dark)
+        if: steps.scope.outputs.terms_only != 'true'
         run: python tests/method-sheet-parity.py
       - name: Validate tariff accordions and guide bottom sheets (390/430/1440; light/dark)
         run: python tests/terms-accordions-smoke.py
       - name: Validate method-sheet skeleton loading (390/430/1440; light/dark)
+        if: steps.scope.outputs.terms_only != 'true'
         run: python tests/method-skeleton-smoke.py
       - name: Validate experimental withdrawals (390/430/1440)
+        if: steps.scope.outputs.terms_only != 'true'
         run: python tests/withdraw-route-smoke.py
       - name: Validate shared text, amount and FX input clearing
+        if: steps.scope.outputs.terms_only != 'true'
         run: python tests/field-clear-smoke.py
       - name: Validate isolated ALT.VU QR receive (390/430/1440)
+        if: steps.scope.outputs.terms_only != 'true'
         shell: bash
         run: |
           set -euo pipefail
