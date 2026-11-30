@@ -12,16 +12,21 @@
     const style=document.createElement('style');
     style.textContent=
       '#v-terms .terms-accordion{margin:0 0 12px;overflow:hidden}'+
-      '#v-terms .terms-accordion>summary{display:flex;align-items:center;gap:12px;min-height:56px;list-style:none;cursor:pointer;padding:12px 16px;box-sizing:border-box}'+
+      '#v-terms .terms-accordion>summary{list-style:none;cursor:pointer}'+
       '#v-terms .terms-accordion>summary::-webkit-details-marker{display:none}'+
       '#v-terms .terms-accordion>summary .rt{flex:1;min-width:0}'+
-      '#v-terms .terms-accordion>summary .terms-chevron{flex:none;width:18px;height:18px;color:var(--n400);transition:transform .15s ease}'+
-      '#v-terms .terms-accordion[open]>summary .terms-chevron{transform:rotate(180deg)}'+
+      '#v-terms .terms-accordion>summary .method-chevron{margin-left:auto;transform:rotate(90deg);transition:transform .15s ease}'+
+      '#v-terms .terms-accordion[open]>summary .method-chevron{transform:rotate(-90deg)}'+
       '#v-terms .terms-accordion>summary:focus-visible{outline:2px solid var(--brand-600,var(--n850));outline-offset:-3px}'+
-      '#v-terms .terms-body{padding:0 0 12px;min-width:0}'+
-      '#v-terms .terms-body>.gt:first-child{margin-top:0}'+
-      '#v-terms .terms-body>.tbl,#v-terms .terms-body>.box{box-shadow:none}'+
-      '#v-terms .terms-body>.note:last-child{margin-bottom:0}'+
+      '#v-terms .terms-body{padding:0;min-width:0;box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-body>.gt{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline);box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-body>.tbl,#v-terms .terms-body>.box{margin:0;border-radius:0;box-shadow:none}'+
+      '#v-terms .terms-body>.tbl:first-of-type>.rl:first-child,#v-terms .terms-body>.box.terms-guide-box>.row:first-child{box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-body>.note{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline)}'+
+      '#v-terms .terms-body>.seg{margin:12px var(--ds-row-pad-inline)}'+
+      '#v-terms .terms-body>.tf-sub{padding-inline:var(--ds-row-pad-inline)}'+
+      '#v-terms .terms-accordion>summary>.ri{flex:0 0 var(--ds-icon-frame-size);width:var(--ds-icon-frame-size);height:var(--ds-icon-frame-size);min-width:var(--ds-icon-frame-size)}'+
+      '#v-terms .terms-rub-icon{font:var(--ds-type-row);font-size:var(--ds-icon-art-size);color:var(--n850)}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -29,11 +34,29 @@
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
     const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n;};
-    const chev=()=>{const n=el('span','terms-chevron');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';return n;};
+    const methodRow=document.querySelector('#v-topup .method-option');
+    const chev=()=>methodRow.querySelector('.method-chevron').cloneNode(true);
+    function methodIcon(key,fallback){
+      const selector=key==='sbp'?'[data-go="dep-sbp"]':key==='transfer'?'[data-go="my-qr"]':key.endsWith('USDT')?'[data-go="dep-usdt-tron"]':key.endsWith('USDC')?'[data-go="dep-usdc-polygon"]':null;
+      if(selector){
+        const original=document.querySelector('#v-topup .method-option'+selector+' .ri');
+        if(original){
+          const icon=original.cloneNode(true);
+          icon.classList.add('ds-icon-frame');
+          const art=icon.querySelector('.cn');
+          if(art){
+            art.classList.add('ds-icon-frame');
+            if(key==='sbp')art.replaceChildren(el('span','terms-rub-icon','₽'));
+          }
+          return icon;
+        }
+      }
+      return fallback?.cloneNode(true);
+    }
     function accordion(parent,key,title,icon,way){
       const d=el('details','box terms-accordion');d.dataset.termsMethod=key;
       if(way)d.dataset.way=way;
-      const summary=el('summary');if(icon)summary.append(icon.cloneNode(true));
+      const summary=el('summary','row');const art=methodIcon(key,icon);if(art)summary.append(art);
       summary.append(el('div','rt',title),chev());
       const body=el('div','terms-body');d.append(summary,body);parent.append(d);
       return {d,body};
@@ -91,10 +114,10 @@
     }
     function guide(parent,key,title,source,note,networkTable){
       if(!source)return;
-      const box=el('div','box');
+      const box=el('div','box terms-guide-box');
       const button=el('button','row terms-guide-trigger');button.type='button';button.dataset.termsGuide=key;
       button.setAttribute('aria-haspopup','dialog');
-      const arrow=chev();arrow.style.transform='rotate(-90deg)';
+      const arrow=chev();
       button.append(el('div','rt',title),arrow);box.append(button);parent.append(box);
       button.addEventListener('click',()=>{
         previous=button;guideTitle.textContent=title;
@@ -111,6 +134,7 @@
         if(typeof sheetOpen==='function')sheetOpen(guideDim,guideSheet);else guideDim.hidden=guideSheet.hidden=false;
         close.focus({preventScroll:true});
       });
+      return box;
     }
     // Keep the same live SBP table and its dynamic IDs.
     const sbpCap=dep.querySelector('.st-cap[data-way="dep-sbpboth"]');
@@ -162,14 +186,16 @@
       copy.querySelectorAll('[id]').forEach(n=>{
         const source=document.getElementById(n.id);n.removeAttribute('id');
         if(kind==='dep'&&source?.id==='tf-rate-dep'){
-          n.textContent='1 : 1';
-          n.closest('.rl').querySelector('b').textContent='1 '+coin+' = 1 $';
+          const rate=n.closest('.rl');
+          n.parentElement.textContent='Курс зачисления (1 : 1)';
+          rate.querySelector('b').textContent='1 '+coin+' = 1 $';
         }else if(source)mirrors.push({source,target:n,coin,kind});
       });
       if(kind==='wd')copy.querySelector('[data-way="out-transfer"]')?.remove();
       if(kind==='dep'){
-        const rate=[...copy.children].find(row=>row.querySelector('i')?.textContent==='1 : 1');
+        const rate=[...copy.children].find(row=>row.querySelector('span')?.textContent==='Курс зачисления (1 : 1)');
         const networkFee=[...copy.children].find(row=>row.querySelector('i')?.textContent==='её берёт сеть, а не мы');
+        if(networkFee)networkFee.querySelector('i').remove();
         if(rate&&networkFee)copy.insertBefore(networkFee,rate);
         const min=el('div','rl');
         min.append(el('span','','Минимальная сумма'),el('b','','1 '+coin));
@@ -239,12 +265,19 @@
     const cardNodes=[...cardWrap.children];
     const backLink=cardNodes.find(n=>n.querySelector('[data-act="tariffs"]'));
     const backHeading=backLink?.previousElementSibling;
-    const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading);
+    const restrictionsHeading=cardNodes.find(n=>n.matches('.gt')&&n.textContent.trim()==='Где карта не работает');
+    const restrictions=restrictionsHeading?.nextElementSibling;
+    const restrictionTrigger=guide(cardAcc.body,'card-restrictions','Где карта не работает',restrictions,null);
+    const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     function restoreCard(){moving.forEach((n,i)=>anchors[i].after(n));}
     function mountCard(){
       if(!root.classList.contains('on')||!cardAcc.d.open)return;
       moving.forEach(n=>cardAcc.body.append(n));
+      if(restrictionTrigger){
+        const note=moving.find(n=>n.matches('.note'));
+        cardAcc.body.insertBefore(restrictionTrigger,note||null);
+      }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
       syncCard();
