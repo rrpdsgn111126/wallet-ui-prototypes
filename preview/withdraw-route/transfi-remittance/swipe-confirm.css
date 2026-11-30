@@ -1,9 +1,9 @@
 /* Shared swipe-to-confirm button: network sheet, review and library specimen. */
 .phone .btn.exp-confirm-slide{
-  --slide-thumb-size:44px;
-  --slide-fill-edge:calc(4px + var(--slide-thumb-size) + var(--slide-x,0px));
+  --slide-thumb-size:calc(var(--ds-size-button) - 2px);
+  --slide-fill-edge:calc(var(--slide-thumb-size) + var(--slide-x,0px));
   position:relative;box-sizing:border-box;touch-action:none;overflow:hidden;user-select:none;
-  margin:0;height:var(--ds-size-button);min-height:var(--ds-size-button);
+  margin:0;padding:0;height:var(--ds-size-button);min-height:var(--ds-size-button);
   border:1px solid var(--ds-sem-border);background:var(--ds-sem-surface,#fff);background-clip:padding-box;box-shadow:none;isolation:isolate;
   color:var(--ds-sem-text-secondary);
 }
@@ -23,9 +23,9 @@ html:not(.dark) .phone button.btn.exp-confirm-slide::before{
 }
 .exp-confirm-slide .exp-slide-fill{z-index:0}
 .exp-confirm-slide .exp-slide-fill{
-  position:absolute;left:4px;top:3px;bottom:3px;
+  position:absolute;left:0;top:0;bottom:0;
   width:calc(var(--slide-thumb-size) + var(--slide-x,0px));
-  border-radius:12px;background:var(--brand);pointer-events:none;
+  border-radius:inherit;background:var(--brand);pointer-events:none;
 }
 .exp-confirm-slide .exp-slide-label{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;
@@ -34,8 +34,8 @@ html:not(.dark) .phone button.btn.exp-confirm-slide::before{
   background-clip:text;-webkit-background-clip:text;color:transparent;
 }
 .exp-confirm-slide .exp-slide-thumb{
-  position:absolute;left:4px;top:3px;bottom:3px;width:var(--slide-thumb-size);
-  border-radius:12px;background:transparent;color:var(--ds-color-brand-ink,#161514);
+  position:absolute;left:0;top:0;bottom:0;width:var(--slide-thumb-size);
+  border-radius:inherit;background:transparent;color:var(--ds-color-brand-ink,#161514);
   display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;
   transform:translateX(var(--slide-x,0px));opacity:1;
 }
@@ -50,7 +50,7 @@ html:not(.dark) .phone button.btn.exp-confirm-slide::before{
 .phone .btn.exp-confirm-slide:not(.dragging):not(.nav-loading-button) .exp-slide-thumb{opacity:1;visibility:visible}
 .phone .btn.exp-confirm-slide.dragging .exp-slide-thumb{opacity:0;visibility:hidden}
 /* The shared loading state hides ordinary button content. A completed swipe
-   is a filled primary button: keep the brand surface and the end chevron. */
+   is a filled primary button: keep the brand surface and show only the spinner. */
 html .phone button.btn.exp-confirm-slide.nav-loading-button,
 html:not(.dark) .phone button.btn.exp-confirm-slide.nav-loading-button{
   background-color:var(--brand)!important;
@@ -65,9 +65,13 @@ html:not(.dark) .phone button.btn.exp-confirm-slide.nav-loading-button::before{
   transition:none;
 }
 .phone button.btn.exp-confirm-slide.nav-loading-button > .exp-slide-thumb{
-  visibility:visible;opacity:1;left:auto;right:4px;transform:none;transition:none;
+  visibility:hidden;opacity:0;transition:none;
 }
 .phone button.btn.exp-confirm-slide.nav-loading-button > .exp-slide-label{visibility:hidden}
+.phone button.btn.exp-confirm-slide.nav-loading-button > .nav-spinner{
+  display:block;position:absolute;left:50%;top:50%;margin:-11px 0 0 -11px;
+  visibility:visible;opacity:1;z-index:3;
+}
 .exp-confirm-slide:not(.dragging) .exp-slide-thumb{transition:transform .18s ease-out}
 .phone button.btn.exp-confirm-slide.nav-loading-button > .nav-spinner{visibility:visible;color:var(--brand-ink);z-index:3}
 .exp-confirm-slide:not(.dragging) .exp-slide-fill{transition:width .18s ease-out}
