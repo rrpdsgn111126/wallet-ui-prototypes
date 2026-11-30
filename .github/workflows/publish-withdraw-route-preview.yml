@@ -39,6 +39,25 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+      - name: Version preview runtime URLs for each published revision
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          path = Path("transfi-remittance/index.html")
+          html = path.read_text(encoding="utf-8")
+          version = os.environ["GITHUB_SHA"][:12]
+          html, count = re.subn(
+              r'(<script src="\./preview-interactions\.js)\?v=[^"]+(")',
+              lambda match: match[1] + "?v=" + version + match[2],
+              html,
+          )
+          if count != 1:
+              raise SystemExit(f"Expected exactly one preview bootstrap URL, found {count}")
+          path.write_text(html, encoding="utf-8")
+          PY
       - name: Prepare Python for Playwright
         uses: actions/setup-python@v5
         with:
