@@ -586,6 +586,66 @@
   }
   E('exp-next').addEventListener('click',next);
   // Native confirmation and PIN remain the authoritative transfer flow.
+  function mountPinReview(button,screen,submit,reason,scope){
+    return window.AltvuSwipeConfirm.mount(button,()=>{
+      if(!screen.classList.contains('on'))return;
+      const pin=E('ps');
+      const result=psOpen(submit,reason,scope);
+      if(result&&typeof result.then==='function')return result;
+      if(!pin||!pin.hidden)return;
+      return new Promise(resolve=>{
+        let timeout;
+        const done=()=>{observer.disconnect();clearTimeout(timeout);resolve();};
+        const observer=new MutationObserver(()=>{
+          if(!pin.hidden||!screen.classList.contains('on')||psFn!==submit)done();
+        });
+        observer.observe(pin,{attributes:true,attributeFilter:['hidden','class']});
+        observer.observe(screen,{attributes:true,attributeFilter:['class']});
+        timeout=setTimeout(done,10000);
+      });
+    });
+  }
+  // Split the native ALT.VU rows, preserving address-book and lookup variants.
+  const transferReview=E('v-transfer-check');
+  if(transferReview&&E('trc-go')){
+    const details=E('trc-box');
+    details.classList.add('tf-review-box','tf-quote');
+    const fees=document.createElement('div');
+    fees.id='trc-fees';
+    fees.className='box tf-quote tf-review-quote';
+    details.after(fees);
+    const warning=transferReview.querySelector('.warn');
+    if(warning)E('trc-go').before(warning);
+    let transferSwipe;
+    function decorateTransferReview(){
+      fees.replaceChildren();
+      for(const row of Array.from(details.children)){
+        if(row.classList.contains('tot')||row.querySelector('.rt')?.textContent.trim()==='Комиссия')fees.appendChild(row);
+      }
+      // trCheck resets the native button text on each visit. A fresh node
+      // retains its native ID, dataset and disabled state, without stale listeners.
+      const button=E('trc-go');
+      transferSwipe?.reset();
+      const fresh=button.cloneNode(false);
+      fresh.classList.remove('exp-confirm-slide','nav-loading','nav-loading-button','dragging');
+      fresh.removeAttribute('aria-busy');
+      fresh.removeAttribute('aria-label');
+      fresh.style.removeProperty('--slide-x');
+      fresh.textContent='Подтвердить';
+      button.replaceWith(fresh);
+      transferSwipe=mountPinReview(fresh,transferReview,trSubmit,'Перевод уйдёт сразу и вернуть его будет нельзя','transfer');
+    }
+    decorateTransferReview();
+    const nativeTransferCheck=trCheck;
+    trCheck=function(){
+      const result=nativeTransferCheck.apply(this,arguments);
+      if(transferReview.classList.contains('on'))decorateTransferReview();
+      return result;
+    };
+    new MutationObserver(()=>{
+      if(!transferReview.classList.contains('on'))transferSwipe?.reset();
+    }).observe(transferReview,{attributes:true,attributeFilter:['class']});
+  }
   const review=E('v-withdraw-check');
   const reviewButton=E('wdc-go');
   if(review&&reviewButton){
@@ -603,23 +663,7 @@
       if(message)message.textContent='Проверьте сеть и адрес кошелька. Перевод в сети отменить нельзя.';
       reviewButton.before(warning);
     }
-    const reviewSwipe=window.AltvuSwipeConfirm.mount(reviewButton,()=>{
-      if(!review.classList.contains('on'))return;
-      const pin=E('ps');
-      psOpen(wdSubmit,'Перевод в сеть необратим: отменить его не сможем ни мы, ни сеть','withdraw');
-      if(!pin||!pin.hidden)return;
-      // psOpen may defer showing PIN until the keyboard has closed.
-      return new Promise(resolve=>{
-        let timeout;
-        const done=()=>{observer.disconnect();clearTimeout(timeout);resolve();};
-        const observer=new MutationObserver(()=>{
-          if(!pin.hidden||!review.classList.contains('on')||psFn!==wdSubmit)done();
-        });
-        observer.observe(pin,{attributes:true,attributeFilter:['hidden','class']});
-        observer.observe(review,{attributes:true,attributeFilter:['class']});
-        timeout=setTimeout(done,10000);
-      });
-    });
+    const reviewSwipe=mountPinReview(reviewButton,review,wdSubmit,'Перевод в сеть необратим: отменить его не сможем ни мы, ни сеть','withdraw');
     new MutationObserver(()=>{
       if(!review.classList.contains('on'))reviewSwipe.reset();
     }).observe(review,{attributes:true,attributeFilter:['class']});
