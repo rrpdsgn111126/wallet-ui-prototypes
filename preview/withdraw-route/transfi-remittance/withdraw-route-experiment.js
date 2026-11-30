@@ -3,6 +3,102 @@
 (function(){
   'use strict';
   if(!window.altPreview || !window.PV || !document.querySelector('.phone'))return;
+  // Active card preview fixture: reuse the original 13 Nov card screens
+  // and handlers. All mutations are local, never sent to a provider.
+  const cardApi = pvApi;
+  const cardData = PV.data;
+  const cardCopy = x => JSON.parse(JSON.stringify(x));
+  const cardSeed = cardData['/balance'].card || {};
+  let cardSerial = 1;
+  const cardTypes = [
+    {type:'online', fee_minor:2500},
+    {type:'travel', fee_minor:2500},
+    {type:'plastic', fee_minor:10000}
+  ];
+  const demoCards = [Object.assign({}, cardSeed, {
+    id:'preview-card-1', primary:true, name:'', type:'travel',
+    status:'active', frozen:false, last4:cardSeed.last4 || '9716',
+    brand:'Visa', exp:cardSeed.exp || '09/29', channels:['app','email'],
+    spend_day_minor:null, spend_month_minor:null
+  })];
+  const cardBilling = {country:'Singapore',line1:'29 Keppel Bay View',unit:'24-02',postcode:'098417'};
+  function syncCardBalance(){
+    cardData['/balance'].card = cardCopy(demoCards.find(c=>c.primary)||demoCards[0]||null);
+  }
+  function cardPayload(c){
+    return {card:c||null,cards:demoCards,cards_max:5,cards_limits:{plastic:1},
+      card_types:cardTypes.filter(t=>t.type!=='plastic'||!demoCards.some(x=>x.type==='plastic')),
+      card_faces:!!cardData['/balance'].card_faces,billing:cardBilling,
+      issue_fee_minor:2500,reissue_fee_minor:{online:2500,travel:2500,plastic:10000}};
+  }
+  function demoLimits(c){
+    return {card_id:c.id,day_minor:c.spend_day_minor,month_minor:c.spend_month_minor,
+      spent_day_minor:1961,spent_month_minor:12161,day_cap_minor:20000000};
+  }
+  syncCardBalance();
+  pvApi = function(path,body){
+    const [p,query] = String(path||'').split('?');
+    if(p!=='/card'&&!p.startsWith('/card/'))return cardApi(path,body);
+    const q=new URLSearchParams(query||'');
+    const id=(body&&body.id)||q.get('id');
+    const c=demoCards.find(x=>x.id===id)||demoCards.find(x=>x.primary)||demoCards[0];
+    const ok=x=>Promise.resolve(cardCopy(x));
+    const fail=slug=>Promise.reject({slug});
+    if(p==='/card'&&!body)return ok(cardPayload(c));
+    if(!c)return fail('card_not_found');
+    if(p==='/card/secrets'&&body){
+      if(!/^\d{4}$/.test(String(body.pin||''))&&!body.reauth)return fail('pin_invalid');
+      // Intentionally invalid PAN, dummy CVC, never real card data.
+      return ok({pan:'000000000000'+c.last4,exp:c.exp,cvc:'000',holder:'DEMO CARD',ttl:60});
+    }
+    if(p==='/card/freeze'&&body){
+      c.frozen=!!body.on;c.status=c.frozen?'frozen':'active';
+      syncCardBalance();return ok({card:c});
+    }
+    if(p==='/card/channels'&&body){
+      c.channels=(body.channels||[]).filter(x=>['app','email','telegram'].includes(x));
+      return ok({channels:c.channels});
+    }
+    if(p==='/card/rename'&&body){
+      c.name=String(body.name||'').trim().slice(0,40);
+      syncCardBalance();return ok({card:c});
+    }
+    if(p==='/card/spend-limits'){
+      if(body){
+        c.spend_day_minor=body.day_minor==null?null:Number(body.day_minor);
+        c.spend_month_minor=body.month_minor==null?null:Number(body.month_minor);
+        syncCardBalance();
+      }
+      return ok(demoLimits(c));
+    }
+    if(p==='/card/close'&&body){
+      if(demoCards.length<2)return fail('card_not_found');
+      demoCards.splice(demoCards.indexOf(c),1);
+      if(c.primary)demoCards[0].primary=true;
+      syncCardBalance();return ok({});
+    }
+    if(p==='/card/reissue'&&body&&c.type!=='plastic'){
+      c.last4=String(9700+(++cardSerial));c.status='active';c.frozen=false;
+      syncCardBalance();return ok({card:c});
+    }
+    if(p==='/card/order'&&body&&body.type!=='plastic'){
+      if(demoCards.length>=5)return fail('preview');
+      const n=Object.assign({},demoCards[0],{id:'preview-card-'+(++cardSerial),
+        primary:false,name:String(body.name||''),type:body.type==='online'?'online':'travel',
+        last4:String(9700+cardSerial),status:'active',frozen:false,
+        spend_day_minor:null,spend_month_minor:null,channels:['app','email']});
+      demoCards.push(n);syncCardBalance();return ok({card:n});
+    }
+    return cardApi(path,body);
+  };
+  // Populate the native card view on navigation; direct entry is optional.
+  if(typeof drawCard==='function')drawCard(cardData['/balance'].card,true);
+  if(typeof view!=='undefined'&&view==='card')loadCard().catch(()=>{});
+  const cardQuery=new URLSearchParams(location.search);
+  if(cardQuery.get('screen')==='card'&&!cardQuery.has('experiment')&&!cardQuery.has('component')){
+    setTimeout(async()=>{stack.length=0;show('card',false);await afterShow('card');},0);
+  }
+
   // Experiment-only QR link revision; no change to shared DS preview runtime.
   const sharedQrPreviewApi = pvApi;
   let receiveLinkRevision = 1;
