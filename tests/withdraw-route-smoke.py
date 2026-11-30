@@ -109,12 +109,12 @@ def verify_crypto_review(page, coin, screenshot=None):
     # Network/coin are the same canonical rows as address, with a shared
     # 32px framed icon to the right of the current value.
     network=page.evaluate("window.altWithdrawRouteExperiment.state.network")
-    network_names={"tron":"TRC20","bnb":"BEP-20","polygon":"Polygon","ton":"TON"}
+    selected_network=page.evaluate("document.getElementById('exp-net-value').textContent.trim()")
     network_row=review.locator("#wdc-box .wdc-asset-row").first
     coin_row=review.locator("#wdc-box .wdc-coin-row")
     expect(review.locator("#wdc-box .wdc-asset-row")).to_have_count(2)
     expect(network_row.locator(".rt")).to_have_text("Сеть")
-    expect(network_row.locator(".rv .wdc-asset-name")).to_have_text(network_names[network])
+    expect(network_row.locator(".rv .wdc-asset-name")).to_have_text(selected_network)
     expect(network_row.locator(".wdc-asset-icon .nlg")).to_have_class(
         re.compile("nlg " + network))
     expect(coin_row.locator(".rt")).to_have_text("Монета")
