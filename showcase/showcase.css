@@ -270,3 +270,19 @@ html:has(.kit-categories) .anchor-alias { scroll-margin-top: 160px; }
   position: fixed; left: -20000px; top: 0; width: 1360px; height: 1px;
   opacity: 0; pointer-events: none; z-index: -1;
 }
+
+/* Direct component navigation and optional implementation details in the UI Kit. */
+.toc .kit-component-links { max-height: 122px; overflow-y: auto; align-content: flex-start; }
+.toc .kit-component-links li { flex-shrink: 0; max-width: 100%; }
+.toc .kit-component-links a { white-space: nowrap; max-width: 100%; }
+.toc .kit-component-links a[aria-current="location"] { background: var(--ink); color: var(--surface); }
+html:has(.kit-component-links) .cmp, html:has(.kit-component-links) .grp { scroll-margin-top: 184px; }
+.meta .kit-technical { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+.meta .kit-technical summary { color: var(--mute); font-size: 14px; line-height: 20px; cursor: pointer; overflow-wrap: anywhere; }
+.meta .kit-technical summary:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
+.meta .kit-technical[open] summary { margin-bottom: 8px; }
+.meta .kit-technical code { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 860px) {
+  .toc .kit-component-links { max-height: none; overflow-y: hidden; }
+  html:has(.kit-component-links) .cmp, html:has(.kit-component-links) .grp { scroll-margin-top: 112px; }
+}
