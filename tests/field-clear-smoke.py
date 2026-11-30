@@ -33,7 +33,8 @@ def run():
     assert "tf-route-clear" not in source and "syncClear" not in source
     gallery=(ROOT/"design-system"/"ui-kit"/"index.html").read_text()
     assert 'id="amount-conversion"' in gallery
-    experiment=gallery.split('id="g-experiments"',1)[1].split("</section>",1)[0]
+    compositions=(ROOT/"design-system"/"ui-kit"/"screens.html").read_text()
+    experiment=compositions.split('id="g-experimental-compositions"',1)[1].split("</section>",1)[0]
     route=experiment.split('id="experimental-transfer-route"',1)[1].split("</article>",1)[0]
     conversion=experiment.split('id="experimental-amount-conversion"',1)[1].split("</article>",1)[0]
     assert "component=route-card&amp;filled=1" in route and "tf-route-clear" not in route
