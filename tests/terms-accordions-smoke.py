@@ -57,7 +57,7 @@ try:
                 errors=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(BASE,wait_until="domcontentloaded")
-                page.wait_for_function("window.altWithdrawRouteExperiment && document.querySelector('#v-terms[data-terms-accordion]')")
+                page.wait_for_function("() => !!window.altWithdrawRouteExperiment && !!document.querySelector('#v-terms[data-terms-accordion]')", timeout=30000)
                 if dark:
                     page.evaluate("document.documentElement.classList.add('dark')")
                 page.evaluate("termsOpen(0)")
