@@ -23,12 +23,20 @@
       locked=!!value;
       slider.classList.toggle('nav-loading',locked);
       slider.classList.toggle('nav-loading-button',locked);
-      if(locked){slider.setAttribute('aria-busy','true');slider.appendChild(spinner);}
-      else{slider.removeAttribute('aria-busy');spinner.remove();}
+      if(locked){
+        // Completed gesture stays fully filled for the whole pending action.
+        travel=Math.max(0,slider.clientWidth-thumb.offsetWidth-8);
+        draw(travel);
+        slider.setAttribute('aria-busy','true');
+        slider.appendChild(spinner);
+      }else{
+        slider.removeAttribute('aria-busy');spinner.remove();
+        draw(0);
+      }
     }
     function reset(){
       generation++;
-      pointer=null;slider.classList.remove('dragging');draw(0);setLoading(false);
+      pointer=null;slider.classList.remove('dragging');setLoading(false);
     }
     async function finish(){
       if(locked||slider.disabled||slider.getAttribute('aria-disabled')==='true')return;
@@ -39,6 +47,8 @@
         await new Promise(resolve=>setTimeout(resolve,190));
         if(current!==generation||!slider.isConnected)return;
         await onConfirm();
+        // Let the destination paint before restoring the idle appearance.
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       }catch(error){
         console.error('Swipe confirmation failed',error);
       }finally{

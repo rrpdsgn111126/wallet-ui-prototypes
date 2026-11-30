@@ -68,6 +68,10 @@ html:not(.dark) .phone button.btn.exp-confirm-slide.nav-loading-button::before{
   visibility:visible;opacity:1;left:auto;right:4px;transform:none;transition:none;
 }
 .phone button.btn.exp-confirm-slide.nav-loading-button > .exp-slide-label{visibility:hidden}
+.phone button.btn.exp-confirm-slide.nav-loading-button > .nav-spinner{
+  display:block;position:absolute;left:50%;top:50%;margin:-11px 0 0 -11px;
+  visibility:visible;opacity:1;z-index:3;
+}
 .exp-confirm-slide:not(.dragging) .exp-slide-thumb{transition:transform .18s ease-out}
 .phone button.btn.exp-confirm-slide.nav-loading-button > .nav-spinner{visibility:visible;color:var(--brand-ink);z-index:3}
 .exp-confirm-slide:not(.dragging) .exp-slide-fill{transition:width .18s ease-out}

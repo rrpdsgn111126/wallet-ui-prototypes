@@ -176,9 +176,31 @@ def verify_crypto_review(page, coin, screenshot=None):
         arrow:css(a).visibility,opacity:css(a).opacity,spinner:css(s).visibility};
     }""")
     assert loading=={"background":"rgb(203, 241, 74)","fill":"visible","full":True,"arrow":"visible","opacity":"1","spinner":"visible"}, loading
+    expect(slider.locator(".exp-slide-label")).to_have_css("visibility","hidden")
     expect(page.locator("#ps")).to_be_visible()
     page.evaluate("psClose()")
     expect(page.locator("#ps")).to_be_hidden()
+
+
+def verify_swipe_component_loading(page):
+    """The live library sample must hold the fully green track during an async action."""
+    page.goto(f"http://127.0.0.1:{PORT}/components/swipe-confirm.html")
+    slider=page.locator("#demo")
+    expect(slider.locator(".exp-slide-thumb")).to_be_visible()
+    slider.focus()
+    page.keyboard.press("Enter")
+    expect(slider).to_have_attribute("aria-busy","true")
+    expect(slider).to_have_css("background-color","rgb(203, 241, 74)")
+    expect(slider.locator(".exp-slide-label")).to_have_css("visibility","hidden")
+    expect(slider.locator(".spin.nav-spinner")).to_be_visible()
+    page.wait_for_timeout(450)
+    expect(slider).to_have_attribute("aria-busy","true")
+    expect(slider).to_have_css("background-color","rgb(203, 241, 74)")
+    expect(slider.locator(".spin.nav-spinner")).to_be_visible()
+    expect(page.locator("#status")).to_have_text("Подтверждено",timeout=4000)
+    expect(slider).not_to_have_attribute("aria-busy","true")
+    expect(slider.locator(".exp-slide-fill")).to_have_css("width","44px")
+    expect(slider.locator(".exp-slide-thumb")).to_be_visible()
 
 
 def run():
@@ -192,6 +214,10 @@ def run():
         errors = []
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, channel="chrome", args=["--no-sandbox"])
+            for width in (390, 430, 1440):
+                demo_page=browser.new_page(viewport={"width":width,"height":900})
+                verify_swipe_component_loading(demo_page)
+                demo_page.close()
             # Home history: all preview data, native row/detail routing, no CTA.
             for width, height in [(390, 844), (430, 932), (1440, 900)]:
                 context = browser.new_context(viewport={"width": width, "height": height},
