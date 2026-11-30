@@ -85,7 +85,12 @@ try:
                     expect(acc).to_have_attribute("open","")
                     expect(acc.locator(".tbl").first).to_be_visible()
                     assert_table_rows(acc)
-                    assert acc.locator("summary .ri").evaluate("el => el.getBoundingClientRect().width")==32
+                    icon=acc.locator("summary .ri").evaluate("""el => ({
+                      width:parseFloat(getComputedStyle(el).width),
+                      height:parseFloat(getComputedStyle(el).height),
+                      ref:parseFloat(getComputedStyle(document.querySelector('#v-topup .method-option .ri')).width)
+                    })""")
+                    assert icon["width"]==icon["height"]==icon["ref"]==32, icon
                     if key=="sbp":
                         expect(acc.locator(".terms-rub-icon")).to_have_text("₽")
                         rate=acc.locator("#tf-sbp-rate")
