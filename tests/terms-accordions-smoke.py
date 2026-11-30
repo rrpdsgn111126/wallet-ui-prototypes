@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify terms accordions, original tariff data and accessible bottom sheets."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -12,6 +13,34 @@ PORT=8783
 BASE=f"http://127.0.0.1:{PORT}/transfi-remittance/"
 OUT=ROOT/"artifacts"/"withdraw-route"
 OUT.mkdir(parents=True,exist_ok=True)
+
+def assert_table_rows(scope):
+    """Every tariff data row must use the actual shared DS table slots/tokens."""
+    tables=scope.locator(".terms-body .tbl:visible, .terms-body .box:visible")
+    assert tables.count()>0
+    metrics=scope.evaluate("""el => {
+      const rows=[...el.querySelectorAll('.terms-body .tbl > .rl, .terms-body .box > .row')].filter(r=>r.getClientRects().length && !r.hidden);
+      return rows.map(r=>{
+        const css=getComputedStyle(r),p=r.parentElement,
+              label=r.querySelector(':scope > span, :scope > .rt'),
+              value=r.querySelector(':scope > b, :scope > .rv'),
+              caption=label?.querySelector('i:not([hidden])');
+        return {text:r.innerText,display:css.display,min:parseFloat(css.minHeight),
+                token:parseFloat(css.getPropertyValue('--ds-row-min-height')),
+                top:parseFloat(css.paddingTop),pad:parseFloat(css.getPropertyValue('--ds-row-pad-block')),
+                left:parseFloat(css.paddingLeft),inline:parseFloat(css.getPropertyValue('--ds-row-pad-inline')),
+                gap:parseFloat(css.gap),gapToken:parseFloat(css.getPropertyValue('--ds-row-gap')),
+                label:!!label,value:!!value,
+                caption:caption?getComputedStyle(caption).lineHeight:null};
+      });
+    }""")
+    assert metrics, "No shared table rows rendered"
+    for row in metrics:
+        assert row["display"]=="flex" and row["min"]==row["token"]==60, row
+        assert row["top"]==row["pad"]==10 and row["left"]==row["inline"]==16, row
+        assert row["gap"]==row["gapToken"]==12 and row["label"], row
+
+
 server=subprocess.Popen([sys.executable,"-m","http.server",str(PORT),"--bind","127.0.0.1"],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
     for _ in range(80):
@@ -38,11 +67,22 @@ try:
                     acc=root.locator(f'details[data-terms-method="{key}"]')
                     expect(acc).to_have_count(1)
                     expect(acc).not_to_have_attribute("open","")
-                    if not acc.is_visible():
-                        continue # Provider capability flags are preserved.
+                    expect(acc).to_be_visible()
                     acc.locator("summary").click()
                     expect(acc).to_have_attribute("open","")
                     expect(acc.locator(".tbl").first).to_be_visible()
+                    assert_table_rows(acc)
+                    if key=="sbp":
+                        rate=acc.locator("#tf-sbp-rate")
+                        expect(rate).to_be_visible()
+                        expect(rate.locator("span")).to_contain_text("Курс")
+                        expect(rate.locator("i")).to_contain_text("курс банка-партнёра")
+                        expect(rate.locator("b")).to_have_text(re.compile(r"1\s*\$\s*=\s*88[.,]88\s*RUB"))
+                        assert rate.evaluate("r => !r.classList.contains('sk')")
+                        quote=page.evaluate("api('/sbp/quote',{},true)")
+                        assert float(quote["rate"])==88.88
+                        assert acc.locator(".tbl > .rl").count()==3
+                        page.screenshot(path=str(OUT/f"terms-sbp-{width}-{'dark' if dark else 'light'}.png"))
                     trigger=acc.locator(".terms-guide-trigger")
                     trigger.click()
                     sheet=root.locator(".terms-guide-sheet")
@@ -55,12 +95,17 @@ try:
                 root.locator('[data-tseg="1"]').click()
                 expect(root.locator(".tp-wd")).to_be_visible()
                 expect(root.locator(".tp-dep")).to_be_hidden()
-                for coin in ("USDT","USDC"):
-                    expect(root.locator(f'details[data-terms-method="wd-{coin}"]')).to_have_count(1)
+                for key in ("wd-USDT","wd-USDC","transfer"):
+                    acc=root.locator(f'details[data-terms-method="{key}"]')
+                    expect(acc).to_be_visible()
+                    acc.locator("summary").click()
+                    assert_table_rows(acc)
+                    acc.locator("summary").click()
                 card=root.locator('details[data-terms-method="card"]')
                 card.locator("summary").click()
                 expect(card.locator("#tf-issue")).to_be_visible()
                 expect(page.locator("#tf-issue")).to_have_count(1)
+                assert_table_rows(card)
                 page.screenshot(path=str(OUT/f"terms-card-{width}-{'dark' if dark else 'light'}.png"))
                 card.locator("summary").click()
                 page.evaluate("show('card-tariffs')")

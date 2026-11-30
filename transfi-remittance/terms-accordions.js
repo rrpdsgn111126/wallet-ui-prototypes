@@ -81,6 +81,34 @@
     // Keep the same live SBP table and its dynamic IDs.
     const sbpCap=dep.querySelector('.st-cap[data-way="dep-sbpboth"]');
     const sbpTable=dep.querySelector('.tbl[data-way="dep-sbp"]');
+    // The canonical preview /networks response has SBP limits but no rate.
+    // Reuse its existing local /sbp/quote fixture; never call a real provider
+    // or hard-code a second rate. The native painter retains the DS .tbl/.rl
+    // compatibility markup and updates the same dynamic row/IDs.
+    if(sbpTable&&typeof termsSbp==='function'&&window.altPreview){
+      const paintSbp=termsSbp;
+      let pendingRate=null;
+      termsSbp=function(){
+        paintSbp();
+        const cfg=typeof waysKnown==='function'&&waysKnown()?.sbp;
+        if(!cfg?.enabled||cfg.rate||pendingRate)return;
+        const requestedAt=new Date().toISOString();
+        pendingRate=api('/sbp/quote',{},true).then(q=>{
+          if(!q||!Number.isFinite(Number(q.rate))||Number(q.rate)<=0)throw Error('No SBP rate');
+          const current=waysKnown()?.sbp;
+          if(!current?.enabled||current.rate)return;
+          current.rate=q.rate;
+          current.rate_service=q.rate_service??false;
+          current.rate_at=q.rate_at||requestedAt;
+          paintSbp();
+        }).catch(()=>{
+          const row=document.getElementById('tf-sbp-rate');
+          if(!row)return;
+          row.classList.remove('sk');
+          row.replaceChildren(el('span','','Курс'),el('b','','Недоступен'));
+        }).finally(()=>{pendingRate=null;});
+      };
+    }
     const sbpGuide=dep.querySelector('.box[data-way="dep-sbp"]');
     const sbpNote=dep.querySelector('.note[data-way="dep-sbp"]');
     const depGuide=dep.querySelector('.box[data-way="dep-crypto"]');
