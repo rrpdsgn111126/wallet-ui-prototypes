@@ -105,7 +105,39 @@ def verify_crypto_review(page, coin, screenshot=None):
     expect(review.locator("#wdc-box .row").first).to_have_css("padding-top","10px")
     expect(review.locator("#wdc-box .row").first).to_have_css("min-height","60px")
     assert review.evaluate("""el=>{const a=getComputedStyle(el.querySelector('#wdc-box .row:nth-child(2)'));const b=getComputedStyle(el.querySelector('#wdc-fees .row.tot'));return a.boxShadow===b.boxShadow&&a.boxShadow.includes('inset')&&a.boxShadow.includes('1px')}""")
-    expect(review.locator("#wdc-box .row .rt")).to_contain_text(["Сеть","Адрес"])
+    expect(review.locator("#wdc-box .row .rt")).to_contain_text(["Сеть","Монета","Адрес"])
+    # Network/coin are the same canonical rows as address, with a shared
+    # 32px framed icon to the right of the current value.
+    network=page.evaluate("window.altWithdrawRouteExperiment.state.network")
+    network_names={"tron":"TRC20","bnb":"BEP-20","polygon":"Polygon","ton":"TON"}
+    network_row=review.locator("#wdc-box .wdc-asset-row").first
+    coin_row=review.locator("#wdc-box .wdc-coin-row")
+    expect(review.locator("#wdc-box .wdc-asset-row")).to_have_count(2)
+    expect(network_row.locator(".rt")).to_have_text("Сеть")
+    expect(network_row.locator(".rv .wdc-asset-name")).to_have_text(network_names[network])
+    expect(network_row.locator(".wdc-asset-icon .nlg")).to_have_class(
+        re.compile(r"\\b"+network+r"\\b"))
+    expect(coin_row.locator(".rt")).to_have_text("Монета")
+    expect(coin_row.locator(".rv .wdc-asset-name")).to_have_text(coin)
+    expect(coin_row.locator(".wdc-asset-icon img")).to_have_attribute(
+        "src", re.compile(r"img-df9900c4\\.png$" if coin=="USDT" else r"img-a82008b8\\.png$"))
+    assert review.locator("#wdc-box").evaluate("""box=>{
+      const net=box.querySelector('.wdc-asset-row'),coin=box.querySelector('.wdc-coin-row');
+      const address=box.querySelector('.wdc-address-row');
+      if(!net||!coin||!address||net.nextElementSibling!==coin||coin.nextElementSibling!==address)return false;
+      const css=e=>getComputedStyle(e);
+      const rowKeys=['minHeight','paddingTop','paddingBottom','borderBottomWidth','borderBottomColor'];
+      if(![net,coin].every(row=>rowKeys.every(k=>css(row)[k]===css(address)[k])))return false;
+      return [net,coin].every(row=>{
+        const value=row.querySelector('.rv'),name=value.querySelector('.wdc-asset-name');
+        const icon=value.querySelector('.wdc-asset-icon');
+        const logo=icon.querySelector('.nlg,img');
+        const a=name.getBoundingClientRect(),b=icon.getBoundingClientRect();
+        return css(value).display==='flex' && a.right<=b.left &&
+          css(icon).width==='32px' && css(icon).height==='32px' &&
+          css(logo).width!== '0px';
+      });
+    }"""), "Network and coin rows must keep canonical geometry and trailing 32px artwork"
     expect(review.locator("#wdc-box .wdc-address-row .rv")).to_have_text(re.compile(r".{20,}"))
     expect(review.locator("#wdc-box .wdc-address-row .rt i")).to_have_count(0)
     expect(review.locator("#wdc-fees .row .rt").first).to_have_text("Комиссия сети")
