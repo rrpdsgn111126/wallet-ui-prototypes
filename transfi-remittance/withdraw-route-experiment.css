@@ -368,6 +368,13 @@ html.sbp-conversion-specimen #v-dep-sbp #sbp-cv{margin:0!important}
   --surface:var(--ds-sem-surface);
   --sh-1:var(--ds-color-sh-1);
 }
+#v-withdraw-check .box.tf-quote .wdc-asset-row .rv{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  white-space:normal;
+}
+#v-withdraw-check .box.tf-quote .wdc-asset-row .wdc-asset-icon{
+  flex:none;
+}
 #v-withdraw-check .box.tf-quote .wdc-address-row .rt{
   flex:1 1 45%;white-space:normal;overflow:visible;
 }
