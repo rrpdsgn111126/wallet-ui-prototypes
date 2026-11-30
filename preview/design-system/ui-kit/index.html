@@ -27,15 +27,38 @@
 @media(max-width:1080px){#selectors.cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){#selectors.cmp{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="experimental-components-gallery">
+/* One reusable From/To card, shown in its live destination variants. */
+#g-experiments .exp-route-component{display:block}
+#g-experiments .exp-route-component>.meta{margin-bottom:20px}
+#g-experiments .exp-route-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#g-experiments .exp-route-preview{box-sizing:border-box;min-width:0;margin:0}
+#g-experiments .exp-route-preview iframe{display:block;width:100%;max-width:423px;height:280px!important;border-radius:16px;overflow:hidden}
+/* Single visual amount-conversion component, two live behavioral variants.
+   Frames load working instances from the experiment rather than duplicate markup. */
+#g-experiments .exp-conversion-component{display:block}
+#g-experiments .exp-conversion-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#g-experiments .exp-conversion-preview{box-sizing:border-box;min-width:0;margin:0}
+#g-experiments .exp-conversion-preview iframe{
+  display:block;width:100%;max-width:423px;height:336px!important;
+  border-radius:16px;overflow:hidden;background:#f6f7f8;
+}
+@media(max-width:860px){
+  #g-experiments .exp-route-variants{grid-template-columns:minmax(0,1fr)}
+  #g-experiments .exp-conversion-variants{grid-template-columns:minmax(0,1fr)}
+  #g-experiments .exp-conversion-preview iframe{max-width:none;height:336px!important;border-radius:0}
+  #g-experiments .exp-route-preview iframe{max-width:none;height:280px!important;border-radius:0}
+}
+</style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><span class="plate"><img src="../assets/img-27f3d8cf.png" width="29" height="29" alt="alt.vu"></span>
   <div><h1>Компоненты alt.vu</h1><p>Рабочая библиотека <code>work/design-system</code> · стили считываются из реальных компонентов</p></div></div>
-  <ul class="stats"><li><b>42</b>примера компонентов</li><li><b>91</b>состояние</li><li><b>57</b>цветовых токенов</li><li><b>2</b>темы</li></ul>
+  <ul class="stats"><li><b>44</b>примера компонентов</li><li><b>91</b>состояние</li><li><b>57</b>цветовых токенов</li><li><b>2</b>темы</li></ul>
 </header>
 <nav class="toc" aria-label="Навигация библиотеки"><ol class="kit-tabs"><li><a class="kit-page-link" href="./" aria-current="page">Компоненты</a></li><li><a class="kit-page-link" href="screens.html">Экраны и композиции</a></li><li><a class="kit-page-link" href="styles.html#tokens">Токены</a></li><li><a class="kit-page-link" href="styles.html#text-styles">Текстовые стили</a></li></ol>
-<ol class="kit-categories" aria-label="Категории"><li><a href="#g-base">Основа</a><span>1</span></li><li><a href="#g-frame">Каркас экрана</a><span>4</span></li><li><a href="#g-buttons">Кнопки</a><span>5</span></li><li><a href="#g-fields">Поля ввода</a><span>7</span></li><li><a href="#g-choice">Выбор</a><span>6</span></li><li><a href="#g-sheets">Шторки и списки</a><span>5</span></li><li><a href="#g-marks">Монеты, сети, категории</a><span>2</span></li><li><a href="#g-card">Карта и баннеры</a><span>3</span></li><li><a href="#g-status">Статусы и сообщения</a><span>7</span></li><li><a href="#g-experiments">Экспериментальные компоненты</a><span>1</span></li></ol></nav>
+<ol class="kit-categories" aria-label="Категории"><li><a href="#g-base">Основа</a><span>1</span></li><li><a href="#g-frame">Каркас экрана</a><span>4</span></li><li><a href="#g-buttons">Кнопки</a><span>5</span></li><li><a href="#g-fields">Поля ввода</a><span>7</span></li><li><a href="#g-choice">Выбор</a><span>6</span></li><li><a href="#g-sheets">Шторки и списки</a><span>5</span></li><li><a href="#g-marks">Монеты, сети, категории</a><span>2</span></li><li><a href="#g-card">Карта и баннеры</a><span>3</span></li><li><a href="#g-status">Статусы и сообщения</a><span>7</span></li><li><a href="#g-experiments">Экспериментальные компоненты</a><span>3</span></li></ol></nav>
 <main>
 <section class="grp" id="g-base"><h2 class="grp-h">Основа</h2>
 <article class="cmp" id="scroll">
@@ -90,6 +113,55 @@
 <figure class="v d"><figcaption>Тёмная</figcaption><iframe loading="lazy" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/components/swipe-confirm.html#dark" title="Кнопка подтверждения свайпом — тёмная" style="height:240px"></iframe></figure>
 </article>
 
+
+<article class="cmp exp-route-component" id="experimental-transfer-route">
+<div class="meta">
+<h3>Откуда / Куда</h3>
+<p>Одна двухпольная карточка с постоянным источником ALT.VU и разными типами назначения. Все варианты используют один рендерер <code>AltvuRouteCard</code>, одинаковые отступы, иконки и разделитель. Показаны живые компоненты, не полные экраны. Редактируемый адрес, email или телефон используют общий крестик очистки справа. При заполнении он виден, при пустом значении скрыт; селекторы страны и банка не имеют крестика.</p>
+<p class="cls"><code>.tf-bank-route-card · .tf-bank-leg · .tf-bank-arrow-line · .tf-bank-arrow</code></p>
+<p class="sts"><b>Варианты:</b> USDT · SEPA · SWIFT · банк (демонстрационный).</p>
+<a class="open" href="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/?experiment=withdraw&amp;mode=usdt" target="_blank" rel="noopener">Открыть экспериментальный прототип</a>
+</div>
+<div class="exp-route-variants">
+<figure class="v exp-route-preview">
+<figcaption>Криптовалюта · ALT.VU → USDT · заполнено (можно очистить)</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/?experiment=withdraw&amp;mode=usdt&amp;component=route-card&amp;filled=1" title="Общая карточка: источник ALT.VU, получатель USDT с адресом"></iframe>
+</figure>
+<figure class="v exp-route-preview">
+<figcaption>SEPA · Выбор страны</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/legacy.html?flow=out&amp;screen=out-config&amp;rail=SEPA&amp;component=route-card&amp;kind=country" title="Общая карточка SEPA: страна получателя не выбрана"></iframe>
+</figure>
+<figure class="v exp-route-preview">
+<figcaption>SWIFT · Страна выбрана</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/legacy.html?flow=out&amp;screen=out-config&amp;rail=SWIFT&amp;component=route-card&amp;kind=country&amp;country=GB" title="Общая карточка SWIFT: выбрана Великобритания"></iframe>
+</figure>
+<figure class="v exp-route-preview">
+<figcaption>Банк · Пример назначения</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/legacy.html?flow=out&amp;screen=out-config&amp;rail=SWIFT&amp;component=route-card&amp;kind=bank" title="Общая карточка с банком-получателем, визуальный пример"></iframe>
+</figure>
+</div>
+</article>
+<article class="cmp exp-conversion-component" id="experimental-amount-conversion">
+<div class="meta">
+<h3>Сумма с конвертацией · варианты</h3>
+<p>Одна визуальная композиция <code>.sbp-cv.tf-bank-sbp</code> с двумя суммами и курсом в капсуле между ними. Это <strong>два живых варианта существующего компонента</strong>, а не нарисованные копии. Общие стили и токены сохранены; платёжная логика и обработчики пока различаются.</p>
+<p><strong>Вывод SEPA/SWIFT:</strong> ввод суммы USD → рассчитанная сумма в валюте получения; в SWIFT доступен выбор валюты и действие «Использовать всё». <strong>Пополнение СБП:</strong> ввод RUB или USD → расчёт другой суммы, курс с таймером; выбор банка находится вне этой карточки.</p>
+<p><strong>Отступы вокруг капсулы курса:</strong> по CSS 8 px от нижней границы верхнего числового поля до капсулы и 8 px от капсулы до нижней подписи. У «Откуда / Куда» такие же интервалы по 8 px: внутренние отступы возле разделителя унифицированы. От текста/числа до линии в обеих карточках — 24 px, внешние отступы не менялись.</p>
+<p class="cls"><code>.sbp-cv.tf-bank-sbp · .h · .mid · .sbp-rate</code> · <code>AltvuFieldClear</code></p>
+<p class="sts"><b>Варианты:</b> вывод SEPA/SWIFT · пополнение СБП. Состояния: пустое, заполнено; вычисления работают в живых компонентах.</p>
+<a class="open" href="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/legacy.html?component=amount-conversion&amp;filled=1" target="_blank" rel="noopener">Открыть компонент вывода</a>
+</div>
+<div class="exp-conversion-variants">
+<figure class="v exp-conversion-preview">
+<figcaption>Вывод SEPA/SWIFT · USD → валюта получения</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/legacy.html?component=amount-conversion&amp;filled=1" title="Живой компонент конвертации при выводе"></iframe>
+</figure>
+<figure class="v exp-conversion-preview">
+<figcaption>Пополнение СБП · RUB ↔ USD</figcaption>
+<iframe loading="lazy" scrolling="no" src="https://rrpdsgn111126.github.io/wallet-ui-prototypes/preview/withdraw-route/transfi-remittance/?component=sbp-conversion&amp;filled=1" title="Живой компонент конвертации при пополнении через СБП"></iframe>
+</figure>
+</div>
+</article>
 </section>
 </main>
 <footer class="foot">Собрано <code>build/build.py</code> из <code>ALT.VU-server/www/index.html</code> и <code>src/</code>.
@@ -97,7 +169,7 @@
 <script>
 /* Сохраняем старые ссылки на вынесенные примеры. */
 (function () {
-  var moved = ['#prototype-reference', '#bankfields', '#recipientfields', '#bankstatus', '#experimental-transfer-route', '#experimental-amount-conversion'];
+  var moved = ['#prototype-reference', '#bankfields', '#recipientfields', '#bankstatus'];
   if (moved.indexOf(window.location.hash) !== -1) {
     window.location.replace('screens.html' + window.location.hash);
   }
