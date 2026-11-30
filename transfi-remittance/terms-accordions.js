@@ -21,6 +21,7 @@
       '#v-terms .terms-body{padding:0;min-width:0;box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-body>.gt{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline);box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-body>.tbl,#v-terms .terms-body>.box{margin:0;border-radius:0;box-shadow:none}'+
+      '#v-terms .tbl>.rl>b,#v-terms .tbl>.rl>b span,#v-terms .box>.row>.rv,#v-terms .box>.row>.rv span{color:var(--ds-sem-text-secondary)}'+
       '#v-terms .terms-body>.tbl:first-of-type>.rl:first-child,#v-terms .terms-body>.box.terms-guide-box>.row:first-child{box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-body>.note{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline)}'+
       '#v-terms .terms-body>.seg{margin:12px var(--ds-row-pad-inline)}'+
@@ -230,7 +231,7 @@
       });
     }
     if(sbpTable){
-      const a=accordion(dep,'sbp','СБП · рубли из банка',sbpCap?.querySelector('.cn'),'dep-sbp');
+      const a=accordion(dep,'sbp','СБП',sbpCap?.querySelector('.cn'),'dep-sbp');
       a.body.append(sbpTable);guide(a.body,'sbp','Как проходит пополнение',sbpGuide,sbpNote);
     }
     for(const [pane,coins,common,kind,source,note] of [[dep,depCoins,depCommon,'dep',depGuide,depNote],[wd,wdCoins,wdCommon,'wd',wdGuide,wdNote]]){
@@ -284,7 +285,7 @@
     [depCommon,wdCommon].forEach(n=>{if(n){n.style.display='none';n.setAttribute('aria-hidden','true');}});
     [sbpCap,sbpGuide,sbpNote,depGuide,depNote,wdGuide,wdNote].forEach(n=>{if(n)n.remove();});
     for(const pane of [dep,wd]){
-      [...pane.children].filter(n=>n.matches('.gt,.st-cap')).forEach(n=>n.remove());
+      [...pane.children].filter(n=>n.matches('.gt,.st-cap,.lead')).forEach(n=>n.remove());
     }
     // Third tab reuses the original live card tariff nodes (one set of IDs).
     // Restore them before leaving the tab so the original card route stays intact.

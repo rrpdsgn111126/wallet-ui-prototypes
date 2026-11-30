@@ -14,6 +14,22 @@ BASE=f"http://127.0.0.1:{PORT}/transfi-remittance/"
 OUT=ROOT/"artifacts"/"withdraw-route"
 OUT.mkdir(parents=True,exist_ok=True)
 
+def assert_secondary_values(scope):
+    values=scope.evaluate("""el => {
+      const selector='.tbl > .rl > b, .tbl > .rl > b span, .box > .row > .rv, .box > .row > .rv span';
+      const probe=document.createElement('span');
+      probe.style.color='var(--ds-sem-text-secondary)';
+      el.append(probe);
+      const expected=getComputedStyle(probe).color;
+      const token=getComputedStyle(probe).getPropertyValue('--ds-sem-text-secondary').trim();
+      probe.remove();
+      return {token, expected, values:[...el.querySelectorAll(selector)]
+        .filter(n=>n.getClientRects().length && n.textContent.trim())
+        .map(n=>({text:n.textContent.trim(),color:getComputedStyle(n).color}))};
+    }""")
+    assert values["token"] and values["values"], values
+    assert all(v["color"]==values["expected"] for v in values["values"]), values
+
 def assert_table_rows(scope):
     """Every tariff data row must use the actual shared DS table slots/tokens."""
     tables=scope.locator(".terms-body .tbl:visible, .terms-body .box:visible")
@@ -41,6 +57,7 @@ def assert_table_rows(scope):
       });
     }""")
     assert metrics, "No shared table rows rendered"
+    assert_secondary_values(scope)
     header=scope.locator("summary")
     assert header.evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
     assert header.locator(".rt").evaluate("el => Number(getComputedStyle(el).fontWeight)")>=600
@@ -77,6 +94,8 @@ try:
                 page.evaluate("termsOpen(0)")
                 root=page.locator("#v-terms")
                 expect(root).to_be_visible()
+                expect(root.locator(".tp-dep > .lead, .tp-wd > .lead")).to_have_count(0)
+                expect(root.locator('[data-terms-method="sbp"] summary .rt')).to_have_text("СБП")
                 for key in ("sbp","dep-USDT","dep-USDC"):
                     acc=root.locator(f'details[data-terms-method="{key}"]')
                     expect(acc).to_have_count(1)
@@ -177,6 +196,7 @@ try:
                 expect(root.locator(".tp-dep")).to_be_hidden()
                 expect(root.locator(".tp-wd")).to_be_hidden()
                 expect(card.locator("#tf-issue")).to_be_visible()
+                assert_secondary_values(card)
                 expect(page.locator("#tf-issue")).to_have_count(1)
                 restrictions=card.locator('[data-terms-guide="card-restrictions"]')
                 expect(restrictions).to_be_visible()
