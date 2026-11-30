@@ -43,6 +43,7 @@ def assert_table_rows(scope):
     assert metrics, "No shared table rows rendered"
     header=scope.locator("summary")
     assert header.evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
+    assert header.locator(".rt").evaluate("el => Number(getComputedStyle(el).fontWeight)")>=600
     guide=scope.locator(".terms-guide-trigger")
     if guide.count():
         assert guide.evaluate("el => parseFloat(getComputedStyle(el).minHeight)")==60
@@ -92,7 +93,9 @@ try:
                     })""")
                     assert icon["width"]==icon["height"]==icon["ref"]==32, icon
                     if key=="sbp":
-                        expect(acc.locator(".terms-rub-icon")).to_have_text("₽")
+                        actual=acc.locator("summary .ri img").get_attribute("src")
+                        expected=page.locator('#v-topup [data-go="dep-sbp"] .ri img').get_attribute("src")
+                        assert actual==expected
                         rate=acc.locator("#tf-sbp-rate")
                         expect(rate).to_be_visible()
                         expect(rate.locator("span")).to_contain_text("Курс")
@@ -145,12 +148,36 @@ try:
                     expect(acc).to_be_visible()
                     acc.locator("summary").click()
                     assert_table_rows(acc)
+                    table=acc.locator(".terms-body > .tbl:visible")
+                    expect(table).to_have_count(1)
+                    rows=table.locator(".rl")
+                    if key=="transfer":
+                        expect(rows).to_have_count(1)
+                        expect(rows.first.locator("span")).to_have_text("Комиссия")
+                        expect(rows.first.locator("b")).to_have_text("0 %")
+                        expect(acc.locator(".terms-guide-trigger")).to_have_count(0)
+                    else:
+                        coin=key.split("-")[1]
+                        expect(rows).to_have_count(5)
+                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс (1 : 1)","Минимальная сумма вывода","Доступные сети")):
+                            expect(rows.nth(i).locator("span")).to_have_text(label)
+                        expect(rows.nth(1).locator("b")).to_have_text(f"1 {coin}")
+                        expect(rows.nth(2).locator("b")).to_have_text(f"1 $ = 1 {coin}")
+                        expect(rows.nth(3).locator("b")).to_have_text(f"5 {coin}")
+                        names=page.evaluate("""async coin => (await netAll()).filter(n=>n.coin===coin&&n.can_withdraw!==false)
+                          .sort((a,b)=>netOrder(a.key)-netOrder(b.key)).map(n=>netName(n.key))""",coin)
+                        expect(rows.nth(4).locator("b")).to_have_text(", ".join(names))
+                        page.screenshot(path=str(OUT/f"terms-wd-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                     acc.locator("summary").click()
-                card=root.locator('details[data-terms-method="card"]')
-                card.locator("summary").click()
+                expect(root.locator('details[data-terms-method="card"]')).to_have_count(0)
+                card=root.locator(".tp-card")
+                expect(card).to_be_hidden()
+                root.locator('[data-tseg="2"]').click()
+                expect(card).to_be_visible()
+                expect(root.locator(".tp-dep")).to_be_hidden()
+                expect(root.locator(".tp-wd")).to_be_hidden()
                 expect(card.locator("#tf-issue")).to_be_visible()
                 expect(page.locator("#tf-issue")).to_have_count(1)
-                assert_table_rows(card)
                 restrictions=card.locator('[data-terms-guide="card-restrictions"]')
                 expect(restrictions).to_be_visible()
                 expect(card.get_by_text("Россия, Украина и ещё 13 стран",exact=True)).to_have_count(0)
@@ -163,7 +190,11 @@ try:
                 expect(sheet).to_be_hidden()
                 expect(restrictions).to_be_focused()
                 page.screenshot(path=str(OUT/f"terms-card-{width}-{'dark' if dark else 'light'}.png"))
-                card.locator("summary").click()
+                root.locator('[data-tseg="0"]').click()
+                expect(card).to_be_hidden()
+                expect(page.locator("#v-card-tariffs #tf-issue")).to_have_count(1)
+                root.locator('[data-tseg="2"]').click()
+                expect(card.locator("#tf-issue")).to_be_visible()
                 page.evaluate("show('card-tariffs')")
                 expect(page.locator("#v-card-tariffs #tf-issue")).to_be_visible()
                 assert not errors,errors
