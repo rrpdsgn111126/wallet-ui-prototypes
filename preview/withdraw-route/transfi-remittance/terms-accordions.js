@@ -45,8 +45,13 @@
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
+      '#v-terms .terms-compare-button{width:100%;margin:0 0 12px}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
+    // Only remove the summary note in the method selection sheets.
+    for(const id of ['v-topup','v-withdraw']){
+      document.querySelector('#'+id+' .sheet .note')?.remove();
+    }
     const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n;};
     const methodRow=document.querySelector('#v-topup .method-option');
     const chev=()=>methodRow.querySelector('.method-chevron').cloneNode(true);
@@ -97,7 +102,10 @@
     document.addEventListener('keydown',ev=>{
       if(guideSheet.hidden)return;
       if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();closeGuide();}
-      if(ev.key==='Tab'){ev.preventDefault();close.focus();}
+      if(ev.key==='Tab'){
+        const focusable=[...guideSheet.querySelectorAll('button:not([disabled]),[tabindex="0"]')].filter(n=>n.getClientRects().length);
+        if(focusable.length){const i=focusable.indexOf(document.activeElement);ev.preventDefault();focusable[(i+(ev.shiftKey?-1:1)+focusable.length)%focusable.length].focus();}
+      }
     },true);
     function networkRows(table){
       if(table.hidden)return [];
@@ -182,13 +190,13 @@
     compactGuide(sbpGuide,[
       [sbpSteps[0],"Выберите банк, где у вас счёт в рублях"],
       [sbpSteps[1],"Оплатите в приложении банка"],
-      [sbpSteps[2],"Получите доллары по курсу, зафиксированному на 15 минут"]
+      [sbpSteps[2],"Получите доллары за секунды после оплаты по курсу, зафиксированному на 15 минут"]
     ]);
     compactGuide(depGuide,[
       [cryptoSteps[1],"Выберите монету и сеть в alt.vu"],
       [sbpSteps[1],"Отправьте перевод по полученным реквизитам"],
       [walletStep,"Комиссию сети платит отправитель"],
-      [cryptoSteps[0],"Зачисление после подтверждения сети"],
+      [cryptoSteps[0],"Зачисление за 1–3 минуты после подтверждения сети"],
       [sbpSteps[2],"Получите доллары на счёт по курсу 1 : 1"]
     ]);
     // The wallet icon is reused from the withdrawal instruction; its
@@ -298,12 +306,25 @@
         guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,null);
       }
     }
+    // ALT.VU transfers also need their own timing information after removing the menu notes.
+    if(depCommon){
+      const a=accordion(dep,'dep-transfer','ALT.VU',null,'dep-transfer');
+      const box=el('div','tbl');
+      const fee=el('div','rl'),value=el('b','','0 %');
+      fee.append(el('span','','Комиссия'),value);
+      const timing=el('div','rl');timing.append(el('span','','Срок зачисления'),el('b','','Мгновенно'));
+      box.append(fee,timing);a.body.append(box);
+      const source=depCommon.querySelector('#tf-fee-dep');
+      if(source)mirrors.push({source,target:value,kind:'dep'});
+    }
     if(wdCommon){
       const transfer=wdCommon.querySelector('[data-way="out-transfer"]');
       if(transfer){
         const a=accordion(wd,'transfer','ALT.VU',null,'out-transfer');
         transfer.querySelector('span').textContent='Комиссия';
-        const box=el('div','tbl');box.append(transfer);a.body.append(box);
+        const box=el('div','tbl'),timing=el('div','rl');
+        timing.append(el('span','','Срок перевода'),el('b','','Мгновенно'));
+        box.append(transfer,timing);a.body.append(box);
       }
     }
     // Keep fee sources in DOM so original asynchronous painters still update them.
@@ -330,19 +351,29 @@
     const restrictions=restrictionsHeading?.nextElementSibling;
     const cardRestrictions=restrictions?.cloneNode(true);
     const countryRow=[...(cardRestrictions?.children||[])].find(n=>n.textContent.includes('Россия, Украина'));
+    const cryptoRestriction=[...(cardRestrictions?.children||[])].find(n=>n.textContent.includes('Покупка криптовалюты'));
+    function conditionRow(source,text){
+      const row=source.cloneNode(true);
+      row.removeAttribute('data-way');row.removeAttribute('hidden');
+      row.querySelector('.rt').textContent=text;
+      return row;
+    }
+    const balanceCondition=conditionRow(walletStep,'Все карты используют общий баланс в USD');
+    const feeCondition=conditionRow(sbpSteps[1],'Комиссию и курс конвертации можно посмотреть в деталях операции');
+    cardRestrictions.prepend(balanceCondition,feeCondition);
+    if(cryptoRestriction)cryptoRestriction.querySelector('.rt').textContent='Покупка криптовалюты запрещена';
     const onlineRestriction=el('div','row');
     // Reuse the icon of the native card's Apple Pay / Google Wallet row.
     const walletIcon=[...document.querySelectorAll('#v-card .row')].find(n=>n.querySelector('.rt')?.textContent.includes('Apple Pay / Google Wallet'))?.querySelector('.ri');
     if(walletIcon)onlineRestriction.append(walletIcon.cloneNode(true));
-    const walletText=el('div','rt','Apple Pay и Google Wallet');
-    walletText.append(el('i','','Эта карта не добавляется в телефон'));
+    if(!walletIcon)onlineRestriction.append(walletStep.querySelector('.ri').cloneNode(true));
+    const walletText=el('div','rt','Apple Pay и Google Wallet недоступны');
     onlineRestriction.append(walletText);onlineRestriction.hidden=true;
-    if(cardRestrictions)cardRestrictions.prepend(onlineRestriction);
+    if(cardRestrictions)cardRestrictions.append(onlineRestriction);
     if(countryRow){
       countryRow.querySelector('.pl-chev')?.remove();
       const arrow=chev();countryRow.append(arrow);
-      const sub=countryRow.querySelector('.rt i');
-      if(sub)sub.textContent='Нажмите, чтобы увидеть список';
+      countryRow.querySelector('.rt').textContent='Карта не работает в России, Украине и ещё 13 странах';
       countryRow.dataset.termsCountries='1';
       delete countryRow.dataset.act;
       countryRow.setAttribute('role','button');countryRow.tabIndex=0;
@@ -363,7 +394,7 @@
     guideBody.addEventListener('keydown',ev=>{
       if(ev.target.closest('[data-terms-countries]')&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openCardCountries();}
     });
-    const restrictionTrigger=guide(cardPane,'card-restrictions','Где карта не работает',cardRestrictions,null);
+    const restrictionTrigger=guide(cardPane,'card-restrictions','Условия использования',cardRestrictions,null);
     const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     const cardSegNode=cardWrap.querySelector('#tf-seg'),cardSubNode=cardWrap.querySelector('#tf-sub');
@@ -411,9 +442,9 @@
     compareSource.append(compareBox,el('div','note','✓ — доступно, — — недоступно, ? — требует уточнения. Все карты используют общий баланс в долларах.'));
     const compareTrigger=guide(cardPane,'card-compare','Сравнение карт',compareSource,null);
     const compareButton=compareTrigger.querySelector('button');
-    compareButton.querySelector('.rt').textContent='Сравнить карты';
-    const compareCaption=el('i','','Возможности и стоимость');
-    compareButton.querySelector('.rt').append(compareCaption);
+    compareButton.className='btno terms-compare-button';
+    compareButton.textContent='Сравнить карты';
+    compareTrigger.remove();
     const tariffHeading=moving.find(n=>n.matches('.gt')&&n.textContent.trim()==='Тарифы');
     const tariffTable=tariffHeading?.nextElementSibling?.matches('.tbl')?tariffHeading.nextElementSibling:null;
     // Original tables are adjacent in cardNodes, but moving nodes have comment anchors.
@@ -433,7 +464,7 @@
     tfPaint=function(){
       if(!mounted)return nativeTfPaint();
       if(validCardType(tfSeg))cardType=tfSeg;else tfSeg=cardType;
-      cardSegNode.hidden=cardSubNode.hidden=false;
+      cardSegNode.hidden=false;cardSubNode.hidden=true;
       if(!cardSegNode.dataset.termsCardTabs){
         cardSegNode.replaceChildren(...cardTypes.map(([key,label])=>{
           const b=el('button','ptab',label);b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
@@ -451,6 +482,7 @@
       if(!mounted)return;
       mounted=false;
       commissionRows.forEach((n,i)=>commissionAnchors[i].after(n));
+      if(cardNote)cardNote.hidden=false;
       if(tariffHeading)tariffHeading.hidden=false;
       if(costTable)costTable.hidden=false;
       if(limitHeading)limitHeading.textContent='Лимиты эмитента';
@@ -477,9 +509,11 @@
         if(costTable)costTable.hidden=true;
         if(limitHeading)limitHeading.textContent='Лимиты';
         if(limitLabel)limitLabel.textContent='На операцию';
-        limitTable.after(commissionHeading,commissionTable,compareTrigger);
+        limitTable.after(commissionHeading,commissionTable);
         commissionRows.forEach(n=>commissionTable.append(n));
-        if(restrictionTrigger)cardPane.insertBefore(restrictionTrigger,cardNote||null);
+        if(cardNote)cardNote.hidden=true;
+        if(restrictionTrigger)cardPane.append(restrictionTrigger);
+        cardPane.append(compareButton);
       }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
@@ -491,8 +525,7 @@
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
       if(countryRow){
-        const online=cardType==='online',sub=countryRow.querySelector('.rt i'),arrow=countryRow.querySelector('.method-chevron');
-        if(sub)sub.textContent=online?'Список — в поддержке':'Нажмите, чтобы увидеть список';
+        const online=cardType==='online',arrow=countryRow.querySelector('.method-chevron');
         if(arrow)arrow.hidden=online;
         if(online){delete countryRow.dataset.termsCountries;countryRow.removeAttribute('role');countryRow.removeAttribute('tabindex');}
         else{countryRow.dataset.termsCountries='1';countryRow.setAttribute('role','button');countryRow.tabIndex=0;}
