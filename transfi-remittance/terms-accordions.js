@@ -22,7 +22,7 @@
       '#v-terms .terms-body>.gt{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline);box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-body>.tbl,#v-terms .terms-body>.box{margin:0;border-radius:0;box-shadow:none}'+
       '#v-terms .tbl>.rl>b,#v-terms .tbl>.rl>b span,#v-terms .box>.row>.rv,#v-terms .box>.row>.rv span{color:var(--ds-sem-text-secondary)}'+
-      '#v-terms .terms-body>.tbl:first-of-type>.rl:first-child,#v-terms .terms-body>.box.terms-guide-box>.row:first-child{box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-body>.tbl:first-of-type>.rl:first-child{box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-body>.note{margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline)}'+
       '#v-terms .terms-body>.seg{margin:12px var(--ds-row-pad-inline)}'+
       '#v-terms .terms-body>.tf-sub{padding-inline:var(--ds-row-pad-inline)}'+
@@ -35,28 +35,20 @@
       '#v-terms :is(.tp-card,.tp-qr)>.tbl,#v-terms :is(.tp-card,.tp-qr)>.box{border-radius:20px;margin-bottom:12px}'+
       '#v-terms :is(.tp-card,.tp-qr)>.gt{box-shadow:none}'+
       '#v-terms :is(.tp-card,.tp-qr)>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
-      '#v-terms .terms-compare-table{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--ds-type-control-regular)}'+
-      '#v-terms .terms-compare-table th,#v-terms .terms-compare-table td{width:33.333%;padding:var(--ds-row-pad-block) 4px;box-sizing:border-box;vertical-align:middle;text-align:center;overflow-wrap:anywhere}'+
-      '#v-terms .terms-compare-table thead th{font:var(--ds-text-body-m-strong);color:var(--ds-sem-text-primary)}'+
-      '#v-terms .terms-compare-table .terms-compare-label th{width:auto;padding-bottom:0;font:var(--ds-type-row);color:var(--ds-sem-text-primary)}'+
-      '#v-terms .terms-compare-table td{font:var(--ds-type-control-regular);color:var(--ds-sem-text-secondary)}'+
-      '#v-terms .terms-compare-table .terms-compare-label{box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .ptab svg{width:20px;height:20px;flex:none}'+
       '#v-terms .terms-usage-link{display:flex;justify-content:center;margin:0 auto 16px;padding:8px 4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m)}'+
       '#v-terms .terms-limit-link{padding:0;margin-top:4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m);text-align:left;white-space:normal}'+
       '#v-terms #lm-row,#v-terms #lm-op-i{display:none!important}'+
       '#v-terms .terms-limit-link{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%}'+
       '#v-terms .terms-limit-link svg{width:16px;height:16px;flex:none}'+
       '#v-terms .tp-card>#tf-seg .ptab{display:flex;align-items:center;justify-content:center;gap:4px}'+
-      '#v-terms .ptab svg,#v-terms .terms-compare-table thead svg{width:20px;height:20px;flex:none}'+
-      '#v-terms .terms-compare-table thead svg{display:block;margin:0 auto 4px}'+
       '#v-terms .terms-usage-content>.gt{margin:0 0 8px;padding-inline:var(--ds-row-pad-inline)}'+
       '#v-terms .terms-restricted-icon{position:relative}'+
       '#v-terms .terms-restricted-cross{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--ds-sem-text-primary);font-size:12px;line-height:1}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
-      '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
+      '#v-terms .terms-body>.terms-usage-link{margin:0 auto;padding:12px 4px}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
-      '#v-terms .terms-compare-button{width:100%;margin:0 0 12px}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
     // Only remove the summary note in the method selection sheets.
@@ -131,13 +123,13 @@
       if(table.textContent.includes('Не удалось загрузить'))return 'Недоступны';
       return table.dataset.done?'—':'Загрузка…';
     }
+    const linkArrow=document.querySelector('#v-topup .sheet .lnk[data-act="tariffs"] svg');
     function guide(parent,key,title,source,note){
       if(!source)return;
-      const box=el('div','box terms-guide-box');
-      const button=el('button','row terms-guide-trigger');button.type='button';button.dataset.termsGuide=key;
+      const button=el('button','lnk terms-usage-link terms-guide-trigger',title);button.type='button';button.dataset.termsGuide=key;
       button.setAttribute('aria-haspopup','dialog');
-      const arrow=chev();
-      button.append(el('div','rt',title),arrow);box.append(button);parent.append(box);
+      if(linkArrow)button.append(linkArrow.cloneNode(true));
+      parent.append(button);
       button.addEventListener('click',()=>{
         previous=button;guideTitle.textContent=title;
         const copy=source.cloneNode(true);copy.removeAttribute('hidden');copy.removeAttribute('data-way');
@@ -146,13 +138,15 @@
         if(typeof sheetOpen==='function')sheetOpen(guideDim,guideSheet);else guideDim.hidden=guideSheet.hidden=false;
         close.focus({preventScroll:true});
       });
-      return box;
+      return button;
     }
     // Keep the same live SBP table and its dynamic IDs.
     const sbpCap=dep.querySelector('.st-cap[data-way="dep-sbpboth"]');
     const sbpTable=dep.querySelector('.tbl[data-way="dep-sbp"]');
     const sbpLimit=sbpTable?.querySelector('#tf-sbp-once');
     function formatSbpLimit(){
+      const rate=sbpTable?.querySelector('#tf-sbp-rate b');
+      if(rate&&/\bRUB\b/.test(rate.textContent))rate.textContent=rate.textContent.replace(/\bRUB\b/g,'₽');
       if(!sbpLimit)return;
       const label=sbpLimit.closest('.rl')?.querySelector(':scope > span');
       if(label)label.textContent='Лимит на операцию';
@@ -433,13 +427,8 @@
     guideBody.addEventListener('keydown',ev=>{
       if(ev.target.closest('[data-terms-countries]')&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openCardCountries();}
     });
-    const restrictionBox=guide(cardPane,'card-restrictions','Условия использования',usageSource,null);
-    const restrictionTrigger=restrictionBox.querySelector('button');
-    const linkArrow=document.querySelector('#v-topup .sheet .lnk[data-act="tariffs"] svg');
-    restrictionTrigger.className='lnk terms-usage-link';
-    restrictionTrigger.textContent='Условия использования';
-    if(linkArrow)restrictionTrigger.append(linkArrow.cloneNode(true));
-    restrictionBox.remove();
+    const restrictionTrigger=guide(cardPane,'card-restrictions','Условия и ограничения',usageSource,null);
+    restrictionTrigger.remove();
     const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     const cardSegNode=cardWrap.querySelector('#tf-seg'),cardSubNode=cardWrap.querySelector('#tf-sub');
@@ -452,7 +441,7 @@
     }
     // Reference snapshot from the user's open alt.vu card-tariff page.
     // The QR exchange rate is illustrative, not a live quote.
-    qrTable.append(tariffRow('Где работает','Любой QR СБП'),tariffRow('Лимит на операцию','100—100 000 ₽'),tariffRow('Курс','1 $ = 85.43 RUB'));
+    qrTable.append(tariffRow('Где работает','Любой QR СБП'),tariffRow('Лимит на операцию','100—100 000 ₽'),tariffRow('Курс','1 $ = 85.43 ₽'));
     qrPane.append(qrTable);
     const cardTypes=[['plastic','Пластик'],['travel','Путешествия'],['online','Онлайн']];
     function cardIcon(key){
@@ -463,39 +452,6 @@
     }
     // Prices and stated use cases: original app's "Новая карта" screen.
     const cardPrices={plastic:'100 $',travel:'25 $',online:'5 $'};
-    const capabilities=[
-      ['Покупки в интернете','Да','Да','Да'],
-      ['Apple Pay / Google Wallet','?','Да','Нет'],
-      ['Снятие наличных','Да','Нет','Нет']
-    ];
-    const compareSource=el('div','terms-compare');
-    const compareBox=el('div','box');
-    const compareTable=el('table','terms-compare-table');
-    compareTable.setAttribute('aria-label','Сравнение возможностей и стоимости карт');
-    const thead=el('thead'),headRow=el('tr');
-    headRow.append(...cardTypes.map(([,label])=>{
-      const th=el('th');th.scope='col';const icon=cardIcon(cardTypes.find(c=>c[1]===label)[0]);if(icon)th.append(icon);th.append(el('div','',label));return th;
-    }));
-    thead.append(headRow);compareTable.append(thead);
-    const tbody=el('tbody');
-    [['Выпуск карты',...cardTypes.map(([key])=>cardPrices[key])],['Обслуживание в месяц','0 $','0 $','0 $'],...capabilities].forEach(([label,...values],index)=>{
-      const labelRow=el('tr','terms-compare-label'),th=el('th','',label);
-      th.colSpan=3;th.id='terms-compare-label-'+index;labelRow.append(th);
-      const row=el('tr','terms-compare-values');row.setAttribute('aria-labelledby',th.id);
-      values.forEach(value=>{
-        const cell=el('td','',value==='Да'?'✓':value==='Нет'?'×':value);
-        if(['Да','Нет','?'].includes(value))cell.setAttribute('aria-label',value==='?'?'Не подтверждено':value);
-        row.append(cell);
-      });
-      tbody.append(labelRow,row);
-    });
-    compareTable.append(tbody);compareBox.append(compareTable);
-    compareSource.append(compareBox,el('div','note','✓ — доступно, × — недоступно, ? — требует уточнения. Стоимость обслуживания 0 $ для виртуальных карт предварительная.'));
-    const compareTrigger=guide(cardPane,'card-compare','Сравнение карт',compareSource,null);
-    const compareButton=compareTrigger.querySelector('button');
-    compareButton.className='btno terms-compare-button';
-    compareButton.textContent='Сравнить карты';
-    compareTrigger.remove();
     const tariffHeading=moving.find(n=>n.matches('.gt')&&n.textContent.trim()==='Тарифы');
     const tariffTable=tariffHeading?.nextElementSibling?.matches('.tbl')?tariffHeading.nextElementSibling:null;
     // Original tables are adjacent in cardNodes, but moving nodes have comment anchors.
@@ -574,7 +530,6 @@
         commissionRows.forEach(n=>commissionTable.append(n));
         if(cardNote)cardNote.hidden=true;
         if(restrictionTrigger)cardPane.append(restrictionTrigger);
-        cardPane.append(compareButton);
       }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
