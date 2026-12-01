@@ -36,11 +36,14 @@
       '#v-terms :is(.tp-card,.tp-qr)>.gt{box-shadow:none}'+
       '#v-terms :is(.tp-card,.tp-qr)>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
       '#v-terms .terms-compare-table{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--ds-type-control-regular)}'+
-      '#v-terms .terms-compare-table th,#v-terms .terms-compare-table td{height:var(--ds-row-min-height);padding:var(--ds-row-pad-block) 4px;box-sizing:border-box;vertical-align:middle;text-align:center;overflow-wrap:anywhere}'+
-      '#v-terms .terms-compare-table th:first-child{width:37%;text-align:left;padding-left:var(--ds-row-pad-inline);font:var(--ds-type-row);color:var(--ds-sem-text-primary)}'+
-      '#v-terms .terms-compare-table thead th{font:var(--ds-type-meta-caption);color:var(--ds-sem-text-primary)}'+
-      '#v-terms .terms-compare-table td{color:var(--ds-sem-text-secondary)}'+
-      '#v-terms .terms-compare-table tr+tr,#v-terms .terms-compare-table tbody tr{box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-compare-table th,#v-terms .terms-compare-table td{width:33.333%;padding:var(--ds-row-pad-block) 4px;box-sizing:border-box;vertical-align:middle;text-align:center;overflow-wrap:anywhere}'+
+      '#v-terms .terms-compare-table thead th{font:var(--ds-text-body-m-strong);color:var(--ds-sem-text-primary)}'+
+      '#v-terms .terms-compare-table .terms-compare-label th{width:auto;padding-bottom:0;font:var(--ds-type-row);color:var(--ds-sem-text-primary)}'+
+      '#v-terms .terms-compare-table td{font:var(--ds-type-control-regular);color:var(--ds-sem-text-secondary)}'+
+      '#v-terms .terms-compare-table .terms-compare-label{box-shadow:var(--ds-row-divider)}'+
+      '#v-terms .terms-usage-link{display:flex;justify-content:center;margin:0 auto 16px;padding:8px 4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m)}'+
+      '#v-terms .terms-limit-link{padding:0;margin-top:4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m);text-align:left;white-space:normal}'+
+      '#v-terms #lm-row,#v-terms #lm-op-i{display:none!important}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -405,7 +408,13 @@
     guideBody.addEventListener('keydown',ev=>{
       if(ev.target.closest('[data-terms-countries]')&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openCardCountries();}
     });
-    const restrictionTrigger=guide(cardPane,'card-restrictions','Условия использования',cardRestrictions,null);
+    const restrictionBox=guide(cardPane,'card-restrictions','Условия использования',cardRestrictions,null);
+    const restrictionTrigger=restrictionBox.querySelector('button');
+    const linkArrow=document.querySelector('#v-topup .sheet .lnk[data-act="tariffs"] svg');
+    restrictionTrigger.className='lnk terms-usage-link';
+    restrictionTrigger.textContent='Условия использования';
+    if(linkArrow)restrictionTrigger.append(linkArrow.cloneNode(true));
+    restrictionBox.remove();
     const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     const cardSegNode=cardWrap.querySelector('#tf-seg'),cardSubNode=cardWrap.querySelector('#tf-sub');
@@ -426,31 +435,31 @@
     const capabilities=[
       ['Покупки в интернете','Да','Да','Да'],
       ['Apple Pay / Google Wallet','?','Да','Нет'],
-      ['Физическая карта','Да','Нет','Нет'],
-      ['Снятие наличных','Да','?','?'],
-      ['Общий баланс USD','Да','Да','Да']
+      ['Снятие наличных','Да','Нет','Нет']
     ];
     const compareSource=el('div','terms-compare');
     const compareBox=el('div','box');
     const compareTable=el('table','terms-compare-table');
     compareTable.setAttribute('aria-label','Сравнение возможностей и стоимости карт');
     const thead=el('thead'),headRow=el('tr');
-    headRow.append(el('th','','Возможности'),...['Пластик','Путешествия','Онлайн'].map(label=>{
+    headRow.append(...cardTypes.map(([,label])=>{
       const th=el('th','',label);th.scope='col';return th;
     }));
     thead.append(headRow);compareTable.append(thead);
     const tbody=el('tbody');
-    [['Выпуск карты',...cardTypes.map(([key])=>cardPrices[key])],['Обслуживание в месяц','0 $','?','?'],...capabilities].forEach(([label,...values])=>{
-      const row=el('tr'),th=el('th','',label);th.scope='row';row.append(th);
+    [['Выпуск карты',...cardTypes.map(([key])=>cardPrices[key])],['Обслуживание в месяц','0 $','0 $','0 $'],...capabilities].forEach(([label,...values],index)=>{
+      const labelRow=el('tr','terms-compare-label'),th=el('th','',label);
+      th.colSpan=3;th.id='terms-compare-label-'+index;labelRow.append(th);
+      const row=el('tr','terms-compare-values');row.setAttribute('aria-labelledby',th.id);
       values.forEach(value=>{
-        const cell=el('td','',value==='Да'?'✓':value==='Нет'?'—':value);
+        const cell=el('td','',value==='Да'?'✓':value==='Нет'?'×':value);
         if(['Да','Нет','?'].includes(value))cell.setAttribute('aria-label',value==='?'?'Не подтверждено':value);
         row.append(cell);
       });
-      tbody.append(row);
+      tbody.append(labelRow,row);
     });
     compareTable.append(tbody);compareBox.append(compareTable);
-    compareSource.append(compareBox,el('div','note','✓ — доступно, — — недоступно, ? — требует уточнения. Все карты используют общий баланс в долларах.'));
+    compareSource.append(compareBox,el('div','note','✓ — доступно, × — недоступно, ? — требует уточнения. Стоимость обслуживания 0 $ для виртуальных карт предварительная.'));
     const compareTrigger=guide(cardPane,'card-compare','Сравнение карт',compareSource,null);
     const compareButton=compareTrigger.querySelector('button');
     compareButton.className='btno terms-compare-button';
@@ -464,6 +473,12 @@
     const limitTable=cardNodes[cardNodes.indexOf(limitHeading)+1];
     const limitLabel=limitTable?.querySelector('.rl > span')?.firstChild;
     const originalLimitLabel=limitLabel?.textContent;
+    const limitLink=el('button','lnk terms-limit-link','Поднять до 80 000 $');
+    limitLink.type='button';limitLink.hidden=true;
+    limitLink.setAttribute('aria-haspopup','dialog');
+    const nativeLimitRow=limitTable.querySelector('#lm-row');
+    const nativeLimitHint=limitTable.querySelector('#lm-op-i');
+    limitLink.addEventListener('click',()=>lmSheet(!nativeLimitRow.hidden&&lmRaised()?'lm-on':'lm-up'));
     const commissionHeading=el('div','gt','Комиссии');
     const commissionTable=el('div','tbl');commissionTable.dataset.termsCardCommissions='1';
     const commissionRows=[...(costTable?.children||[])].slice(2);
@@ -488,7 +503,7 @@
       cardSubNode.textContent='Все карты используют общий баланс USD';
     };
     const nativeLmPaint=lmPaint;
-    lmPaint=function(){const result=nativeLmPaint();syncCard();return result;};
+    lmPaint=function(){if(mounted&&!tfSeg)tfSeg=cardType;const result=nativeLmPaint();syncCard();return result;};
     function restoreCard(){
       if(!mounted)return;
       mounted=false;
@@ -498,6 +513,7 @@
       if(costTable)costTable.hidden=false;
       if(limitHeading)limitHeading.textContent='Лимиты эмитента';
       if(limitLabel)limitLabel.textContent=originalLimitLabel;
+      limitLink.remove();
       moving.forEach((n,i)=>anchors[i].after(n));
       delete cardSegNode.dataset.termsCardTabs;
       cardSegNode.className=savedTabClass;
@@ -519,7 +535,7 @@
         if(tariffHeading)tariffHeading.hidden=true;
         if(costTable)costTable.hidden=true;
         if(limitHeading)limitHeading.textContent='Лимиты';
-        if(limitLabel)limitLabel.textContent='На операцию';
+        if(limitLabel){limitLabel.textContent='На операцию';limitLabel.parentElement.append(limitLink);}
         limitTable.after(commissionHeading,commissionTable);
         commissionRows.forEach(n=>commissionTable.append(n));
         if(cardNote)cardNote.hidden=true;
@@ -533,6 +549,8 @@
     function syncCard(){
       if(!mounted)return;
       if(restrictionTrigger)restrictionTrigger.hidden=false;
+      limitLink.hidden=cardType==='online'||(nativeLimitRow.hidden&&nativeLimitHint.hidden);
+      limitLink.textContent=!nativeLimitRow.hidden&&lmRaised()?'Повышенный лимит':'Поднять до 80 000 $';
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
       if(countryRow){
