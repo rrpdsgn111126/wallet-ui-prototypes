@@ -44,6 +44,14 @@
       '#v-terms .terms-usage-link{display:flex;justify-content:center;margin:0 auto 16px;padding:8px 4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m)}'+
       '#v-terms .terms-limit-link{padding:0;margin-top:4px;border:0;background:none;cursor:pointer;font:var(--ds-text-body-m);text-align:left;white-space:normal}'+
       '#v-terms #lm-row,#v-terms #lm-op-i{display:none!important}'+
+      '#v-terms .terms-limit-link{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%}'+
+      '#v-terms .terms-limit-link svg{width:16px;height:16px;flex:none}'+
+      '#v-terms .tp-card>#tf-seg .ptab{display:flex;align-items:center;justify-content:center;gap:4px}'+
+      '#v-terms .ptab svg,#v-terms .terms-compare-table thead svg{width:20px;height:20px;flex:none}'+
+      '#v-terms .terms-compare-table thead svg{display:block;margin:0 auto 4px}'+
+      '#v-terms .terms-usage-content>.gt{margin:0 0 8px;padding-inline:var(--ds-row-pad-inline)}'+
+      '#v-terms .terms-restricted-icon{position:relative}'+
+      '#v-terms .terms-restricted-cross{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--ds-sem-text-primary);font-size:12px;line-height:1}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -59,7 +67,7 @@
     const methodRow=document.querySelector('#v-topup .method-option');
     const chev=()=>methodRow.querySelector('.method-chevron').cloneNode(true);
     function methodIcon(key,fallback){
-      const selector=key==='sbp'?'[data-go="dep-sbp"]':key==='transfer'?'[data-go="my-qr"]':key.endsWith('USDT')?'[data-go="dep-usdt-tron"]':key.endsWith('USDC')?'[data-go="dep-usdc-polygon"]':null;
+      const selector=key==='sbp'?'[data-go="dep-sbp"]':(key==='transfer'||key==='dep-transfer')?'[data-go="my-qr"]':key.endsWith('USDT')?'[data-go="dep-usdt-tron"]':key.endsWith('USDC')?'[data-go="dep-usdc-polygon"]':null;
       if(selector){
         const original=document.querySelector('#v-topup .method-option'+selector+' .ri');
         if(original){
@@ -148,7 +156,7 @@
       if(!sbpLimit)return;
       const label=sbpLimit.closest('.rl')?.querySelector(':scope > span');
       if(label)label.textContent='Лимит на операцию';
-      const value=sbpLimit.textContent.replace(/\s*[–—]\s*/g,' — ').replace(/\s*RUB$/,' ₽');
+      const value=sbpLimit.textContent.replace(/\s*[–—]\s*/g,'—').replace(/\s*RUB$/,' ₽');
       if(value!==sbpLimit.textContent)sbpLimit.textContent=value;
     }
     formatSbpLimit();
@@ -374,7 +382,10 @@
     }
     const balanceCondition=conditionRow(walletStep,'Все карты используют общий баланс в USD');
     const feeCondition=conditionRow(sbpSteps[1],'Комиссию и курс конвертации можно посмотреть в деталях операции');
-    cardRestrictions.prepend(balanceCondition,feeCondition);
+    const usageSource=el('div','terms-usage-content');
+    const usageTable=el('div','box');
+    usageTable.append(balanceCondition,feeCondition);
+    usageSource.append(usageTable,el('div','gt','Ограничения'),cardRestrictions);
     if(cryptoRestriction)cryptoRestriction.querySelector('.rt').textContent='Покупка криптовалюты запрещена';
     const onlineRestriction=el('div','row');
     // Reuse the icon of the native card's Apple Pay / Google Wallet row.
@@ -383,7 +394,21 @@
     if(!walletIcon)onlineRestriction.append(walletStep.querySelector('.ri').cloneNode(true));
     const walletText=el('div','rt','Apple Pay и Google Wallet недоступны');
     onlineRestriction.append(walletText);onlineRestriction.hidden=true;
-    if(cardRestrictions)cardRestrictions.append(onlineRestriction);
+    const cashRestriction=conditionRow(walletStep,'Снятие наличных в банкоматах недоступно');
+    cardRestrictions.append(cashRestriction,onlineRestriction);
+    function restrictedIcon(row,paths){
+      const frame=row.querySelector('.ri')||el('div','ri');
+      if(!frame.parentNode)row.prepend(frame);
+      frame.classList.add('terms-restricted-icon');
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','20');svg.setAttribute('height','20');
+      svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+      svg.innerHTML=paths;frame.replaceChildren(svg,el('span','terms-restricted-cross','×'));
+    }
+    restrictedIcon(countryRow,'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>');
+    restrictedIcon(cryptoRestriction,'<circle cx="12" cy="12" r="9"/><path d="M9 7h4a2.5 2.5 0 0 1 0 5H9h5a2.5 2.5 0 0 1 0 5H9V7m2-2v2m3-2v2m-3 10v2m3-2v2"/>');
+    restrictedIcon(cashRestriction,'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M9 16h6"/>');
+    restrictedIcon(onlineRestriction,'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/>');
     if(countryRow){
       countryRow.querySelector('.pl-chev')?.remove();
       const arrow=chev();countryRow.append(arrow);
@@ -408,7 +433,7 @@
     guideBody.addEventListener('keydown',ev=>{
       if(ev.target.closest('[data-terms-countries]')&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openCardCountries();}
     });
-    const restrictionBox=guide(cardPane,'card-restrictions','Условия использования',cardRestrictions,null);
+    const restrictionBox=guide(cardPane,'card-restrictions','Условия использования',usageSource,null);
     const restrictionTrigger=restrictionBox.querySelector('button');
     const linkArrow=document.querySelector('#v-topup .sheet .lnk[data-act="tariffs"] svg');
     restrictionTrigger.className='lnk terms-usage-link';
@@ -427,9 +452,15 @@
     }
     // Reference snapshot from the user's open alt.vu card-tariff page.
     // The QR exchange rate is illustrative, not a live quote.
-    qrTable.append(tariffRow('Где работает','Любой QR СБП'),tariffRow('Лимит на операцию','100 — 100 000 ₽'),tariffRow('Курс','1 $ = 85.43 RUB'));
+    qrTable.append(tariffRow('Где работает','Любой QR СБП'),tariffRow('Лимит на операцию','100—100 000 ₽'),tariffRow('Курс','1 $ = 85.43 RUB'));
     qrPane.append(qrTable);
-    const cardTypes=[['plastic','Пластиковая'],['travel','Для путешествий'],['online','Для онлайн']];
+    const cardTypes=[['plastic','Пластик'],['travel','Путешествия'],['online','Онлайн']];
+    function cardIcon(key){
+      const art=document.querySelector('#c-new [data-ntype="'+key+'"] .ri svg');
+      const copy=art?.cloneNode(true);
+      if(copy){copy.setAttribute('aria-hidden','true');copy.setAttribute('stroke','currentColor');}
+      return copy;
+    }
     // Prices and stated use cases: original app's "Новая карта" screen.
     const cardPrices={plastic:'100 $',travel:'25 $',online:'5 $'};
     const capabilities=[
@@ -443,7 +474,7 @@
     compareTable.setAttribute('aria-label','Сравнение возможностей и стоимости карт');
     const thead=el('thead'),headRow=el('tr');
     headRow.append(...cardTypes.map(([,label])=>{
-      const th=el('th','',label);th.scope='col';return th;
+      const th=el('th');th.scope='col';const icon=cardIcon(cardTypes.find(c=>c[1]===label)[0]);if(icon)th.append(icon);th.append(el('div','',label));return th;
     }));
     thead.append(headRow);compareTable.append(thead);
     const tbody=el('tbody');
@@ -474,6 +505,9 @@
     const limitLabel=limitTable?.querySelector('.rl > span')?.firstChild;
     const originalLimitLabel=limitLabel?.textContent;
     const limitLink=el('button','lnk terms-limit-link','Поднять до 80 000 $');
+    const limitLinkText=el('span','','Поднять до 80 000 $');
+    limitLink.replaceChildren(limitLinkText);
+    if(linkArrow)limitLink.append(linkArrow.cloneNode(true));
     limitLink.type='button';limitLink.hidden=true;
     limitLink.setAttribute('aria-haspopup','dialog');
     const nativeLimitRow=limitTable.querySelector('#lm-row');
@@ -493,7 +527,7 @@
       cardSegNode.hidden=false;cardSubNode.hidden=true;
       if(!cardSegNode.dataset.termsCardTabs){
         cardSegNode.replaceChildren(...cardTypes.map(([key,label])=>{
-          const b=el('button','ptab',label);b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
+          const b=el('button','ptab');const icon=cardIcon(key);if(icon)b.append(icon);b.append(el('span','',label));b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
         }));
         cardSegNode.dataset.termsCardTabs='1';
       }
@@ -550,9 +584,10 @@
       if(!mounted)return;
       if(restrictionTrigger)restrictionTrigger.hidden=false;
       limitLink.hidden=cardType==='online'||(nativeLimitRow.hidden&&nativeLimitHint.hidden);
-      limitLink.textContent=!nativeLimitRow.hidden&&lmRaised()?'Повышенный лимит':'Поднять до 80 000 $';
+      limitLinkText.textContent=!nativeLimitRow.hidden&&lmRaised()?'Повышенный лимит':'Поднять до 80 000 $';
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
+      cashRestriction.hidden=cardType==='plastic';
       if(countryRow){
         const online=cardType==='online',arrow=countryRow.querySelector('.method-chevron');
         if(arrow)arrow.hidden=online;
