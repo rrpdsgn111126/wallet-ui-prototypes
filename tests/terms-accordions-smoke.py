@@ -91,6 +91,8 @@ try:
                 page.wait_for_function("() => !!window.altWithdrawRouteExperiment && !!document.querySelector('#v-terms[data-terms-accordion]')", timeout=30000)
                 if dark:
                     page.evaluate("document.documentElement.classList.add('dark')")
+                expect(page.locator("#v-topup .sheet .note, #v-withdraw .sheet .note")).to_have_count(0)
+                expect(page.locator("#v-topup .sheet .lnk[data-act='tariffs'], #v-withdraw .sheet .lnk[data-act='tariffs']")).to_have_count(2)
                 page.evaluate("termsOpen(0)")
                 root=page.locator("#v-terms")
                 expect(root).to_be_visible()
@@ -149,7 +151,7 @@ try:
                     sheet=root.locator(".terms-guide-sheet")
                     expect(sheet).to_be_visible()
                     expect(sheet.locator(".sh2")).to_have_text("Как проходит пополнение")
-                    expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары по курсу, зафиксированному на 15 минут"] if key=="sbp" else ["Выберите монету и сеть в alt.vu","Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Зачисление после подтверждения сети","Получите доллары на счёт по курсу 1 : 1"]
+                    expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары за секунды после оплаты по курсу, зафиксированному на 15 минут"] if key=="sbp" else ["Выберите монету и сеть в alt.vu","Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Зачисление за 1–3 минуты после подтверждения сети","Получите доллары на счёт по курсу 1 : 1"]
                     steps=sheet.locator(".terms-guide-content > .box > .row")
                     expect(steps).to_have_count(len(expected_steps))
                     for i,label in enumerate(expected_steps):
@@ -164,6 +166,11 @@ try:
                     expect(sheet).to_be_hidden()
                     expect(trigger).to_be_focused()
                     acc.locator("summary").click()
+                altdep=root.locator('details[data-terms-method="dep-transfer"]')
+                expect(altdep).to_be_visible()
+                altdep.locator("summary").click()
+                expect(altdep.locator(".tbl > .rl > b")).to_have_text(["0 %","Мгновенно"])
+                altdep.locator("summary").click()
                 root.locator('[data-tseg="1"]').click()
                 expect(root.locator(".tp-wd")).to_be_visible()
                 expect(root.locator(".tp-dep")).to_be_hidden()
@@ -176,9 +183,9 @@ try:
                     expect(table).to_have_count(1)
                     rows=table.locator(".rl")
                     if key=="transfer":
-                        expect(rows).to_have_count(1)
-                        expect(rows.first.locator("span")).to_have_text("Комиссия")
-                        expect(rows.first.locator("b")).to_have_text("0 %")
+                        expect(rows).to_have_count(2)
+                        expect(rows.locator("span")).to_have_text(["Комиссия","Срок перевода"])
+                        expect(rows.locator("b")).to_have_text(["0 %","Мгновенно"])
                         expect(acc.locator(".terms-guide-trigger")).to_have_count(0)
                     else:
                         coin=key.split("-")[1]
@@ -241,7 +248,24 @@ try:
                     expect(card.locator("[data-terms-card-commissions] > .rl")).to_have_count(3)
                     expect(root.locator(".tp-qr")).to_be_hidden()
                     assert_secondary_values(card)
+                restrictions=card.locator('[data-terms-guide="card-restrictions"]')
+                common_conditions=["Все карты используют общий баланс в USD","Комиссию и курс конвертации можно посмотреть в деталях операции","Карта не работает в России, Украине и ещё 13 странах","Покупка криптовалюты запрещена"]
+                expect(card.locator("#tf-sub")).to_be_hidden()
+                expect(card.locator(".note")).to_be_hidden()
+                for kind in ("plastic","travel","online"):
+                    card.locator(f'[data-tf="{kind}"]').click()
+                    restrictions.click()
+                    sheet=root.locator(".terms-guide-sheet")
+                    expect(sheet.locator(".sh2")).to_have_text("Условия использования")
+                    labels=common_conditions+(["Apple Pay и Google Wallet недоступны"] if kind=="online" else [])
+                    expect(sheet.locator(".terms-guide-content .row:visible .rt")).to_have_text(labels)
+                    expect(sheet.locator(".terms-guide-content .rt i")).to_have_count(0)
+                    page.keyboard.press("Escape")
+                    expect(restrictions).to_be_focused()
                 compare=card.locator('[data-terms-guide="card-compare"]')
+                expect(compare).to_have_class(re.compile(r"\bbtno\b"))
+                expect(compare).to_have_text("Сравнить карты")
+                assert compare.evaluate("el => el === el.parentElement.lastElementChild")
                 compare.click()
                 sheet=root.locator(".terms-guide-sheet")
                 expect(sheet.locator(".sh2")).to_have_text("Сравнение карт")
@@ -277,7 +301,7 @@ try:
                 restrictions.click()
                 sheet=root.locator(".terms-guide-sheet")
                 expect(sheet).to_be_visible()
-                expect(sheet.locator(".sh2")).to_have_text("Где карта не работает")
+                expect(sheet.locator(".sh2")).to_have_text("Условия использования")
                 expect(sheet.get_by_text("Россия, Украина и ещё 13 стран")).to_be_visible()
                 page.keyboard.press("Escape")
                 expect(sheet).to_be_hidden()
