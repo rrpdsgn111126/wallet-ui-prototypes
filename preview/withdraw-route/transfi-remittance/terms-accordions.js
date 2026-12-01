@@ -140,6 +140,15 @@
     // Keep the same live SBP table and its dynamic IDs.
     const sbpCap=dep.querySelector('.st-cap[data-way="dep-sbpboth"]');
     const sbpTable=dep.querySelector('.tbl[data-way="dep-sbp"]');
+    const sbpLimit=sbpTable?.querySelector('#tf-sbp-once');
+    function formatSbpLimit(){
+      if(!sbpLimit)return;
+      const label=sbpLimit.closest('.rl')?.querySelector(':scope > span');
+      if(label)label.textContent='Лимит на операцию';
+      const value=sbpLimit.textContent.replace(/\s*[–—]\s*/g,' — ').replace(/\s*RUB$/,' ₽');
+      if(value!==sbpLimit.textContent)sbpLimit.textContent=value;
+    }
+    formatSbpLimit();
     // The canonical preview /networks response has SBP limits but no rate.
     // Reuse its existing local /sbp/quote fixture; never call a real provider
     // or hard-code a second rate. The native painter retains the DS .tbl/.rl
@@ -149,6 +158,7 @@
       let pendingRate=null;
       termsSbp=function(){
         paintSbp();
+        formatSbpLimit();
         const cfg=typeof waysKnown==='function'&&waysKnown()?.sbp;
         if(!cfg?.enabled||cfg.rate||pendingRate)return;
         const requestedAt=new Date().toISOString();
@@ -160,6 +170,7 @@
           current.rate_service=q.rate_service??false;
           current.rate_at=q.rate_at||requestedAt;
           paintSbp();
+          formatSbpLimit();
         }).catch(()=>{
           const row=document.getElementById('tf-sbp-rate');
           if(!row)return;
@@ -407,7 +418,7 @@
     }
     // Reference snapshot from the user's open alt.vu card-tariff page.
     // The QR exchange rate is illustrative, not a live quote.
-    qrTable.append(tariffRow('Где можно платить','Везде, где есть QR СБП'),tariffRow('На операцию','от 100 до 100 000 RUB'),tariffRow('Курс','1 $ = 85.43 RUB'));
+    qrTable.append(tariffRow('Где работает','Любой QR СБП'),tariffRow('Лимит на операцию','100 — 100 000 ₽'),tariffRow('Курс','1 $ = 85.43 RUB'));
     qrPane.append(qrTable);
     const cardTypes=[['plastic','Пластиковая'],['travel','Для путешествий'],['online','Для онлайн']];
     // Prices and stated use cases: original app's "Новая карта" screen.
