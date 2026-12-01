@@ -27,13 +27,20 @@
       '#v-terms .terms-body>.seg{margin:12px var(--ds-row-pad-inline)}'+
       '#v-terms .terms-body>.tf-sub{padding-inline:var(--ds-row-pad-inline)}'+
       '#v-terms .terms-accordion>summary>.ri{flex:0 0 var(--ds-icon-frame-size);width:var(--ds-icon-frame-size);height:var(--ds-icon-frame-size);min-width:var(--ds-icon-frame-size)}'+
-      '#v-terms .tp-card.terms-body{box-shadow:none}'+
+      '#v-terms .seg.tseg>[data-tseg]{flex:1 1 auto;min-width:0;padding-inline:3px}'+
+      '#v-terms :is(.tp-card,.tp-qr).terms-body{box-shadow:none}'+
       '#v-terms .tp-card>#tf-seg{margin:0 0 12px}'+
-      '#v-terms .tp-card>#tf-seg button{flex:1 1 auto;padding-inline:6px}'+
+      '#v-terms .tp-card>#tf-seg .ptab{min-width:0;border:0;background:transparent;cursor:pointer;padding:0 4px;white-space:normal;text-align:center}'+
       '#v-terms .tp-card>#tf-sub{margin:0 0 12px;padding:0}'+
-      '#v-terms .tp-card>.tbl,#v-terms .tp-card>.box{border-radius:20px;margin-bottom:12px}'+
-      '#v-terms .tp-card>.gt{box-shadow:none}'+
-      '#v-terms .tp-card>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
+      '#v-terms :is(.tp-card,.tp-qr)>.tbl,#v-terms :is(.tp-card,.tp-qr)>.box{border-radius:20px;margin-bottom:12px}'+
+      '#v-terms :is(.tp-card,.tp-qr)>.gt{box-shadow:none}'+
+      '#v-terms :is(.tp-card,.tp-qr)>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
+      '#v-terms .terms-compare-table{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--ds-type-control-regular)}'+
+      '#v-terms .terms-compare-table th,#v-terms .terms-compare-table td{height:var(--ds-row-min-height);padding:var(--ds-row-pad-block) 4px;box-sizing:border-box;vertical-align:middle;text-align:center;overflow-wrap:anywhere}'+
+      '#v-terms .terms-compare-table th:first-child{width:37%;text-align:left;padding-left:var(--ds-row-pad-inline);font:var(--ds-type-row);color:var(--ds-sem-text-primary)}'+
+      '#v-terms .terms-compare-table thead th{font:var(--ds-type-meta-caption);color:var(--ds-sem-text-primary)}'+
+      '#v-terms .terms-compare-table td{color:var(--ds-sem-text-secondary)}'+
+      '#v-terms .terms-compare-table tr+tr,#v-terms .terms-compare-table tbody tr{box-shadow:var(--ds-row-divider)}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-guide-trigger{width:100%;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -311,8 +318,11 @@
     const cardLink=[...wrap.children].find(n=>n.querySelector('[data-go="card-tariffs"]'));
     if(cardLink)cardLink.remove();
     const cardTab=el('div','','Карта');cardTab.dataset.tseg='2';
-    root.querySelector('.seg.tseg').append(cardTab);
-    const cardPane=el('div','tpane tp-card terms-body');cardPane.hidden=true;wrap.append(cardPane);
+    const qrTab=el('div','','QR');qrTab.dataset.tseg='3';
+    root.querySelector('.seg.tseg').append(cardTab,qrTab);
+    const cardPane=el('div','tpane tp-card terms-body');cardPane.hidden=true;
+    const qrPane=el('div','tpane tp-qr terms-body');qrPane.hidden=true;
+    wrap.append(cardPane,qrPane);
     const cardNodes=[...cardWrap.children];
     const backLink=cardNodes.find(n=>n.querySelector('[data-act="tariffs"]'));
     const backHeading=backLink?.previousElementSibling;
@@ -369,10 +379,56 @@
     // Reference snapshot from the user's open alt.vu card-tariff page.
     // The QR exchange rate is illustrative, not a live quote.
     qrTable.append(tariffRow('Одна оплата','от 100 до 100 000 RUB','за раз'),tariffRow('Курс','1 $ = 85.43 RUB'));
-    qrHeading.hidden=qrTable.hidden=true;cardPane.append(qrHeading,qrTable);
-    const cardTypes=[['plastic','Пластик'],['travel','Путешествия'],['online','Онлайн'],['qr','QR']];
+    qrPane.append(el('div','tf-sub','Везде, где есть QR СБП'),qrHeading,qrTable);
+    const cardTypes=[['plastic','Пластиковая'],['travel','Для путешествий'],['online','Для онлайн']];
+    // Prices and stated use cases: original app's "Новая карта" screen.
+    const cardPrices={plastic:'100 $',travel:'25 $',online:'5 $'};
+    const capabilities=[
+      ['Покупки в интернете','Да','Да','Да'],
+      ['Apple Pay / Google Wallet','?','Да','Нет'],
+      ['Физическая карта','Да','Нет','Нет'],
+      ['Снятие наличных','Да','?','?'],
+      ['Общий баланс USD','Да','Да','Да']
+    ];
+    const compareSource=el('div','terms-compare');
+    const compareBox=el('div','box');
+    const compareTable=el('table','terms-compare-table');
+    compareTable.setAttribute('aria-label','Сравнение возможностей и стоимости карт');
+    const thead=el('thead'),headRow=el('tr');
+    headRow.append(el('th','','Возможности'),...['Пластик','Путешествия','Онлайн'].map(label=>{
+      const th=el('th','',label);th.scope='col';return th;
+    }));
+    thead.append(headRow);compareTable.append(thead);
+    const tbody=el('tbody');
+    [['Выпуск',...cardTypes.map(([key])=>cardPrices[key])],...capabilities].forEach(([label,...values])=>{
+      const row=el('tr'),th=el('th','',label);th.scope='row';row.append(th);
+      values.forEach(value=>{
+        const cell=el('td','',value==='Да'?'✓':value==='Нет'?'—':value);
+        if(['Да','Нет','?'].includes(value))cell.setAttribute('aria-label',value==='?'?'Не подтверждено':value);
+        row.append(cell);
+      });
+      tbody.append(row);
+    });
+    compareTable.append(tbody);compareBox.append(compareTable);
+    compareSource.append(compareBox,el('div','note','✓ — доступно, — — недоступно, ? — требует уточнения. Все карты используют общий баланс в долларах.'));
+    const compareTrigger=guide(cardPane,'card-compare','Сравнение карт',compareSource,null);
+    const compareButton=compareTrigger.querySelector('button');
+    compareButton.querySelector('.rt').textContent='Сравнить карты';
+    const compareCaption=el('i','','Возможности и стоимость');
+    compareButton.querySelector('.rt').append(compareCaption);
+    const capabilityHeading=el('div','gt','Возможности');
+    const capabilityTable=el('div','tbl');capabilityTable.dataset.termsCardCapabilities='1';
+    const tariffHeading=moving.find(n=>n.matches('.gt')&&n.textContent.trim()==='Тарифы');
+    const tariffTable=tariffHeading?.nextElementSibling?.matches('.tbl')?tariffHeading.nextElementSibling:null;
+    // Original tables are adjacent in cardNodes, but moving nodes have comment anchors.
+    const costTable=tariffTable||cardNodes[cardNodes.indexOf(tariffHeading)+1];
+    const commissionHeading=el('div','gt','Комиссии');
+    const commissionTable=el('div','tbl');commissionTable.dataset.termsCardCommissions='1';
+    const commissionRows=[...(costTable?.children||[])].slice(2);
+    const commissionAnchors=commissionRows.map(n=>{const a=document.createComment('terms-card-commission');n.before(a);return a;});
+
     const validCardType=k=>cardTypes.some(([key])=>key===k);
-    let cardType='plastic',savedSeg='',savedIssue='',mounted=false;
+    let cardType='plastic',savedSeg='',savedIssue='',savedTabClass='',mounted=false;
     const nativeTfPaint=tfPaint;
     tfPaint=function(){
       if(!mounted)return nativeTfPaint();
@@ -380,24 +436,25 @@
       cardSegNode.hidden=cardSubNode.hidden=false;
       if(!cardSegNode.dataset.termsCardTabs){
         cardSegNode.replaceChildren(...cardTypes.map(([key,label])=>{
-          const b=el('button','',label);b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
+          const b=el('button','ptab',label);b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
         }));
         cardSegNode.dataset.termsCardTabs='1';
       }
       cardSegNode.querySelectorAll('[data-tf]').forEach(b=>{
         const on=b.dataset.tf===cardType;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));
       });
-      cardSubNode.textContent=cardType==='qr'?'Везде, где есть QR СБП':TF_SUB[cardType];
+      cardSubNode.textContent='Все карты используют общий баланс USD';
     };
     const nativeLmPaint=lmPaint;
     lmPaint=function(){const result=nativeLmPaint();syncCard();return result;};
     function restoreCard(){
       if(!mounted)return;
       mounted=false;
-      cardOnly.forEach(n=>n.hidden=false);
+      commissionRows.forEach((n,i)=>commissionAnchors[i].after(n));
+      if(tariffHeading)tariffHeading.textContent='Тарифы';
       moving.forEach((n,i)=>anchors[i].after(n));
       delete cardSegNode.dataset.termsCardTabs;
-      qrHeading.hidden=qrTable.hidden=true;
+      cardSegNode.className=savedTabClass;
       if(restrictionTrigger)restrictionTrigger.hidden=true;
       tfSeg=savedSeg;
       const issue=document.getElementById('tf-issue');if(issue)issue.textContent=savedIssue;
@@ -407,10 +464,18 @@
       if(!root.classList.contains('on')||cardPane.hidden)return;
       if(!mounted){
         savedSeg=tfSeg;savedIssue=document.getElementById('tf-issue')?.textContent||'';
+        savedTabClass=cardSegNode.className;
         mounted=true;tfSeg=cardType;
         moving.forEach(n=>cardPane.append(n));
+        cardSegNode.className='ptabs tf-seg';
+        cardPane.insertBefore(compareTrigger,tariffHeading);
+        cardPane.insertBefore(capabilityHeading,tariffHeading);cardPane.insertBefore(capabilityTable,tariffHeading);
+        if(tariffHeading)tariffHeading.textContent='Стоимость';
+        if(costTable){
+          costTable.after(commissionHeading,commissionTable);
+          commissionRows.forEach(n=>commissionTable.append(n));
+        }
         if(restrictionTrigger)cardPane.insertBefore(restrictionTrigger,cardNote||null);
-        cardPane.insertBefore(qrHeading,cardNote||null);cardPane.insertBefore(qrTable,cardNote||null);
       }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
@@ -418,10 +483,9 @@
     }
     function syncCard(){
       if(!mounted)return;
-      const qr=cardType==='qr';
-      cardOnly.forEach(n=>n.hidden=qr);
-      qrHeading.hidden=qrTable.hidden=!qr;
-      if(restrictionTrigger)restrictionTrigger.hidden=qr;
+      if(restrictionTrigger)restrictionTrigger.hidden=false;
+      const index=cardTypes.findIndex(([key])=>key===cardType);
+      capabilityTable.replaceChildren(...capabilities.slice(0,4).map(([label,...values])=>tariffRow(label,values[index]==='?'?'Уточняется':values[index])));
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
       if(countryRow){
@@ -431,22 +495,14 @@
         if(online){delete countryRow.dataset.termsCountries;countryRow.removeAttribute('role');countryRow.removeAttribute('tabindex');}
         else{countryRow.dataset.termsCountries='1';countryRow.setAttribute('role','button');countryRow.tabIndex=0;}
       }
-      if(!qr){
-        const issue=document.getElementById('tf-issue');
-        const amount=cardState?.tariff_issue_minor?.[cardType];
-        const rub=typeof rubOn==='function'&&rubOn();
-        const rubAmount=cardState?.tariff_issue_rub_minor?.[cardType];
-        // Do not display a stale fee from the previously selected card.
-        // The source explicitly quotes 100 USD for plastic with delivery;
-        // the 5 USD in the flattened source is not associated with a card type.
-        if(issue&&!(rub?rubAmount>=0:amount>=0))issue.textContent=cardType==='plastic'?'100 $':'—';
-      }
+      const issue=document.getElementById('tf-issue');
+      if(issue)issue.textContent=cardPrices[cardType];
     }
     const originalTermsSeg=termsSeg;
     termsSeg=function(i){
       closeGuide();
       originalTermsSeg(i);
-      cardPane.hidden=i!==2;
+      cardPane.hidden=i!==2;qrPane.hidden=i!==3;
       if(i===2)mountCard();else restoreCard();
     };
     cardPane.addEventListener('click',()=>queueMicrotask(syncCard));
@@ -464,7 +520,7 @@
     }
     new MutationObserver(()=>{
       if(!root.classList.contains('on')){
-        closeGuide();restoreCard();cardPane.hidden=true;
+        closeGuide();restoreCard();cardPane.hidden=qrPane.hidden=true;
         if(typeof lmSheet==='function')lmSheet(null);
       }
     }).observe(root,{attributes:true,attributeFilter:['class']});
