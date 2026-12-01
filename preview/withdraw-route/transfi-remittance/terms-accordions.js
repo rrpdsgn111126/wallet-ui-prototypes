@@ -28,6 +28,9 @@
       '#v-terms .terms-body>.tf-sub{padding-inline:var(--ds-row-pad-inline)}'+
       '#v-terms .terms-accordion>summary>.ri{flex:0 0 var(--ds-icon-frame-size);width:var(--ds-icon-frame-size);height:var(--ds-icon-frame-size);min-width:var(--ds-icon-frame-size)}'+
       '#v-terms .tp-card.terms-body{box-shadow:none}'+
+      '#v-terms .tp-card>#tf-seg{margin:0 0 12px}'+
+      '#v-terms .tp-card>#tf-seg button{flex:1 1 auto;padding-inline:6px}'+
+      '#v-terms .tp-card>#tf-sub{margin:0 0 12px;padding:0}'+
       '#v-terms .tp-card>.tbl,#v-terms .tp-card>.box{border-radius:20px;margin-bottom:12px}'+
       '#v-terms .tp-card>.gt{box-shadow:none}'+
       '#v-terms .tp-card>.tbl:first-of-type>.rl:first-child{box-shadow:none}'+
@@ -315,24 +318,129 @@
     const backHeading=backLink?.previousElementSibling;
     const restrictionsHeading=cardNodes.find(n=>n.matches('.gt')&&n.textContent.trim()==='Где карта не работает');
     const restrictions=restrictionsHeading?.nextElementSibling;
-    const restrictionTrigger=guide(cardPane,'card-restrictions','Где карта не работает',restrictions,null);
+    const cardRestrictions=restrictions?.cloneNode(true);
+    const countryRow=[...(cardRestrictions?.children||[])].find(n=>n.textContent.includes('Россия, Украина'));
+    const onlineRestriction=el('div','row');
+    // Reuse the icon of the native card's Apple Pay / Google Wallet row.
+    const walletIcon=[...document.querySelectorAll('#v-card .row')].find(n=>n.querySelector('.rt')?.textContent.includes('Apple Pay / Google Wallet'))?.querySelector('.ri');
+    if(walletIcon)onlineRestriction.append(walletIcon.cloneNode(true));
+    const walletText=el('div','rt','Apple Pay и Google Wallet');
+    walletText.append(el('i','','Эта карта не добавляется в телефон'));
+    onlineRestriction.append(walletText);onlineRestriction.hidden=true;
+    if(cardRestrictions)cardRestrictions.prepend(onlineRestriction);
+    if(countryRow){
+      countryRow.querySelector('.pl-chev')?.remove();
+      const arrow=chev();countryRow.append(arrow);
+      const sub=countryRow.querySelector('.rt i');
+      if(sub)sub.textContent='Нажмите, чтобы увидеть список';
+      countryRow.dataset.termsCountries='1';
+      delete countryRow.dataset.act;
+      countryRow.setAttribute('role','button');countryRow.tabIndex=0;
+    }
+    function openCardCountries(){
+      if(typeof PILOT_BANNED==='undefined'||typeof ccName!=='function')return;
+      const caption=el('div','p','В этих странах оплата картой не пройдёт');
+      const list=el('div','box');
+      PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru')).forEach(name=>{
+        const row=el('div','row');row.append(el('div','rt',name));list.append(row);
+      });
+      guideBody.replaceChildren(caption,list);
+      close.focus({preventScroll:true});
+    }
+    guideBody.addEventListener('click',ev=>{
+      if(ev.target.closest('[data-terms-countries]')){ev.preventDefault();ev.stopPropagation();openCardCountries();}
+    });
+    guideBody.addEventListener('keydown',ev=>{
+      if(ev.target.closest('[data-terms-countries]')&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openCardCountries();}
+    });
+    const restrictionTrigger=guide(cardPane,'card-restrictions','Где карта не работает',cardRestrictions,null);
     const moving=cardNodes.filter(n=>n!==backLink&&n!==backHeading&&n!==restrictionsHeading&&n!==restrictions);
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
-    function restoreCard(){moving.forEach((n,i)=>anchors[i].after(n));}
+    const cardSegNode=cardWrap.querySelector('#tf-seg'),cardSubNode=cardWrap.querySelector('#tf-sub');
+    const cardNote=moving.find(n=>n.matches('.note'));
+    const cardOnly=moving.filter(n=>n!==cardSegNode&&n!==cardSubNode&&n!==cardNote);
+    const qrHeading=el('div','gt','Оплата по QR');
+    const qrTable=el('div','tbl');qrTable.dataset.termsQrTariff='1';
+    function tariffRow(label,value,caption){
+      const row=el('div','rl'),left=el('span','',label);
+      if(caption)left.append(el('i','',caption));
+      row.append(left,el('b','',value));return row;
+    }
+    // Reference snapshot from the user's open alt.vu card-tariff page.
+    // The QR exchange rate is illustrative, not a live quote.
+    qrTable.append(tariffRow('Одна оплата','от 100 до 100 000 RUB','за раз'),tariffRow('Курс','1 $ = 85.43 RUB'));
+    qrHeading.hidden=qrTable.hidden=true;cardPane.append(qrHeading,qrTable);
+    const cardTypes=[['plastic','Пластик'],['travel','Путешествия'],['online','Онлайн'],['qr','QR']];
+    const validCardType=k=>cardTypes.some(([key])=>key===k);
+    let cardType='plastic',savedSeg='',savedIssue='',mounted=false;
+    const nativeTfPaint=tfPaint;
+    tfPaint=function(){
+      if(!mounted)return nativeTfPaint();
+      if(validCardType(tfSeg))cardType=tfSeg;else tfSeg=cardType;
+      cardSegNode.hidden=cardSubNode.hidden=false;
+      if(!cardSegNode.dataset.termsCardTabs){
+        cardSegNode.replaceChildren(...cardTypes.map(([key,label])=>{
+          const b=el('button','',label);b.type='button';b.setAttribute('role','tab');b.dataset.tf=key;return b;
+        }));
+        cardSegNode.dataset.termsCardTabs='1';
+      }
+      cardSegNode.querySelectorAll('[data-tf]').forEach(b=>{
+        const on=b.dataset.tf===cardType;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));
+      });
+      cardSubNode.textContent=cardType==='qr'?'Везде, где есть QR СБП':TF_SUB[cardType];
+    };
+    const nativeLmPaint=lmPaint;
+    lmPaint=function(){const result=nativeLmPaint();syncCard();return result;};
+    function restoreCard(){
+      if(!mounted)return;
+      mounted=false;
+      cardOnly.forEach(n=>n.hidden=false);
+      moving.forEach((n,i)=>anchors[i].after(n));
+      delete cardSegNode.dataset.termsCardTabs;
+      qrHeading.hidden=qrTable.hidden=true;
+      if(restrictionTrigger)restrictionTrigger.hidden=true;
+      tfSeg=savedSeg;
+      const issue=document.getElementById('tf-issue');if(issue)issue.textContent=savedIssue;
+      nativeTfPaint();
+    }
     function mountCard(){
       if(!root.classList.contains('on')||cardPane.hidden)return;
-      moving.forEach(n=>cardPane.append(n));
-      if(restrictionTrigger){
-        const note=moving.find(n=>n.matches('.note'));
-        cardPane.insertBefore(restrictionTrigger,note||null);
+      if(!mounted){
+        savedSeg=tfSeg;savedIssue=document.getElementById('tf-issue')?.textContent||'';
+        mounted=true;tfSeg=cardType;
+        moving.forEach(n=>cardPane.append(n));
+        if(restrictionTrigger)cardPane.insertBefore(restrictionTrigger,cardNote||null);
+        cardPane.insertBefore(qrHeading,cardNote||null);cardPane.insertBefore(qrTable,cardNote||null);
       }
       if(typeof tariffFee==='function')tariffFee();
       if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
       syncCard();
     }
     function syncCard(){
-      if(!cardPane.contains(moving[0]))return;
-      if(typeof tfSeg!=='undefined')cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=tfSeg!=='plastic');
+      if(!mounted)return;
+      const qr=cardType==='qr';
+      cardOnly.forEach(n=>n.hidden=qr);
+      qrHeading.hidden=qrTable.hidden=!qr;
+      if(restrictionTrigger)restrictionTrigger.hidden=qr;
+      cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
+      onlineRestriction.hidden=cardType!=='online';
+      if(countryRow){
+        const online=cardType==='online',sub=countryRow.querySelector('.rt i'),arrow=countryRow.querySelector('.method-chevron');
+        if(sub)sub.textContent=online?'Список — в поддержке':'Нажмите, чтобы увидеть список';
+        if(arrow)arrow.hidden=online;
+        if(online){delete countryRow.dataset.termsCountries;countryRow.removeAttribute('role');countryRow.removeAttribute('tabindex');}
+        else{countryRow.dataset.termsCountries='1';countryRow.setAttribute('role','button');countryRow.tabIndex=0;}
+      }
+      if(!qr){
+        const issue=document.getElementById('tf-issue');
+        const amount=cardState?.tariff_issue_minor?.[cardType];
+        const rub=typeof rubOn==='function'&&rubOn();
+        const rubAmount=cardState?.tariff_issue_rub_minor?.[cardType];
+        // Do not display a stale fee from the previously selected card.
+        // The source explicitly quotes 100 USD for plastic with delivery;
+        // the 5 USD in the flattened source is not associated with a card type.
+        if(issue&&!(rub?rubAmount>=0:amount>=0))issue.textContent=cardType==='plastic'?'100 $':'—';
+      }
     }
     const originalTermsSeg=termsSeg;
     termsSeg=function(i){
