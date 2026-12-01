@@ -41,7 +41,8 @@
       '#v-terms #lm-row,#v-terms #lm-op-i{display:none!important}'+
       '#v-terms .terms-limit-link{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%}'+
       '#v-terms .terms-limit-link svg{width:16px;height:16px;flex:none}'+
-      '#v-terms .tp-card>#tf-seg .ptab{display:flex;align-items:center;justify-content:center;gap:4px}'+
+      '#v-terms .tp-card>#tf-seg .ptab{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;box-sizing:border-box}'+
+      '#v-terms .tp-card>#tf-seg .ptab span{min-width:0;overflow-wrap:anywhere}'+
       '#v-terms .terms-usage-content>.gt{margin:0 0 8px;padding-inline:var(--ds-row-pad-inline)}'+
       '#v-terms .terms-restricted-icon{position:relative}'+
       '#v-terms .terms-restricted-cross{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--ds-sem-text-primary);font-size:12px;line-height:1}'+
