@@ -167,7 +167,8 @@
     }
     const sbpSteps=[...sbpGuide.querySelectorAll(':scope > .row')];
     const cryptoSteps=[...depGuide.querySelectorAll(':scope > .row')];
-    const walletStep=wdGuide.querySelectorAll(':scope > .row')[2];
+    const wdSteps=[...wdGuide.querySelectorAll(':scope > .row')];
+    const walletStep=wdSteps[2];
     compactGuide(sbpGuide,[
       [sbpSteps[0],"Выберите банк, где у вас счёт в рублях"],
       [sbpSteps[1],"Оплатите в приложении банка"],
@@ -183,6 +184,16 @@
     // The wallet icon is reused from the withdrawal instruction; its
     // visibility flag belongs to that source, not to the deposit step.
     depGuide.querySelectorAll(':scope > .row').forEach(row=>{
+      row.removeAttribute('data-way');row.removeAttribute('hidden');
+    });
+    compactGuide(wdGuide,[
+      [cryptoSteps[1],"Выберите монету и сеть"],
+      [walletStep,"Укажите адрес кошелька и сумму вывода"],
+      [walletStep,"Комиссия сети списывается сверх суммы перевода"],
+      [wdSteps[0],"Подтвердите вывод ПИН-кодом"],
+      [wdSteps[1],"Отправим в сеть за 5 минут. Зачисление зависит от сети"]
+    ]);
+    wdGuide.querySelectorAll(':scope > .row').forEach(row=>{
       row.removeAttribute('data-way');row.removeAttribute('hidden');
     });
     const depCommon=dep.querySelector('.tbl[data-way="dep-nosbponly"]');
@@ -274,7 +285,7 @@
         }
         if(cap){cap.classList.add('terms-coin-cap');a.body.append(cap);}
         a.body.append(table);
-        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,kind==='dep'?null:note);
+        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,null);
       }
     }
     if(wdCommon){
