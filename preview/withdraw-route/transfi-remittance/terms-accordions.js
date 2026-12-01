@@ -368,8 +368,6 @@
     const anchors=moving.map(n=>{const a=document.createComment('terms-card');n.before(a);return a;});
     const cardSegNode=cardWrap.querySelector('#tf-seg'),cardSubNode=cardWrap.querySelector('#tf-sub');
     const cardNote=moving.find(n=>n.matches('.note'));
-    const cardOnly=moving.filter(n=>n!==cardSegNode&&n!==cardSubNode&&n!==cardNote);
-    const qrHeading=el('div','gt','Оплата по QR');
     const qrTable=el('div','tbl');qrTable.dataset.termsQrTariff='1';
     function tariffRow(label,value,caption){
       const row=el('div','rl'),left=el('span','',label);
@@ -378,8 +376,8 @@
     }
     // Reference snapshot from the user's open alt.vu card-tariff page.
     // The QR exchange rate is illustrative, not a live quote.
-    qrTable.append(tariffRow('Одна оплата','от 100 до 100 000 RUB','за раз'),tariffRow('Курс','1 $ = 85.43 RUB'));
-    qrPane.append(el('div','tf-sub','Везде, где есть QR СБП'),qrHeading,qrTable);
+    qrTable.append(tariffRow('Где можно платить','Везде, где есть QR СБП'),tariffRow('На операцию','от 100 до 100 000 RUB'),tariffRow('Курс','1 $ = 85.43 RUB'));
+    qrPane.append(qrTable);
     const cardTypes=[['plastic','Пластиковая'],['travel','Для путешествий'],['online','Для онлайн']];
     // Prices and stated use cases: original app's "Новая карта" screen.
     const cardPrices={plastic:'100 $',travel:'25 $',online:'5 $'};
@@ -400,7 +398,7 @@
     }));
     thead.append(headRow);compareTable.append(thead);
     const tbody=el('tbody');
-    [['Выпуск',...cardTypes.map(([key])=>cardPrices[key])],...capabilities].forEach(([label,...values])=>{
+    [['Выпуск карты',...cardTypes.map(([key])=>cardPrices[key])],['Обслуживание в месяц','0 $','?','?'],...capabilities].forEach(([label,...values])=>{
       const row=el('tr'),th=el('th','',label);th.scope='row';row.append(th);
       values.forEach(value=>{
         const cell=el('td','',value==='Да'?'✓':value==='Нет'?'—':value);
@@ -416,12 +414,14 @@
     compareButton.querySelector('.rt').textContent='Сравнить карты';
     const compareCaption=el('i','','Возможности и стоимость');
     compareButton.querySelector('.rt').append(compareCaption);
-    const capabilityHeading=el('div','gt','Возможности');
-    const capabilityTable=el('div','tbl');capabilityTable.dataset.termsCardCapabilities='1';
     const tariffHeading=moving.find(n=>n.matches('.gt')&&n.textContent.trim()==='Тарифы');
     const tariffTable=tariffHeading?.nextElementSibling?.matches('.tbl')?tariffHeading.nextElementSibling:null;
     // Original tables are adjacent in cardNodes, but moving nodes have comment anchors.
     const costTable=tariffTable||cardNodes[cardNodes.indexOf(tariffHeading)+1];
+    const limitHeading=cardNodes.find(n=>n.matches('.gt')&&n.textContent.trim()==='Лимиты эмитента');
+    const limitTable=cardNodes[cardNodes.indexOf(limitHeading)+1];
+    const limitLabel=limitTable?.querySelector('.rl > span')?.firstChild;
+    const originalLimitLabel=limitLabel?.textContent;
     const commissionHeading=el('div','gt','Комиссии');
     const commissionTable=el('div','tbl');commissionTable.dataset.termsCardCommissions='1';
     const commissionRows=[...(costTable?.children||[])].slice(2);
@@ -451,7 +451,10 @@
       if(!mounted)return;
       mounted=false;
       commissionRows.forEach((n,i)=>commissionAnchors[i].after(n));
-      if(tariffHeading)tariffHeading.textContent='Тарифы';
+      if(tariffHeading)tariffHeading.hidden=false;
+      if(costTable)costTable.hidden=false;
+      if(limitHeading)limitHeading.textContent='Лимиты эмитента';
+      if(limitLabel)limitLabel.textContent=originalLimitLabel;
       moving.forEach((n,i)=>anchors[i].after(n));
       delete cardSegNode.dataset.termsCardTabs;
       cardSegNode.className=savedTabClass;
@@ -468,13 +471,14 @@
         mounted=true;tfSeg=cardType;
         moving.forEach(n=>cardPane.append(n));
         cardSegNode.className='ptabs tf-seg';
-        cardPane.insertBefore(compareTrigger,tariffHeading);
-        cardPane.insertBefore(capabilityHeading,tariffHeading);cardPane.insertBefore(capabilityTable,tariffHeading);
-        if(tariffHeading)tariffHeading.textContent='Стоимость';
-        if(costTable){
-          costTable.after(commissionHeading,commissionTable);
-          commissionRows.forEach(n=>commissionTable.append(n));
-        }
+        // Keep native price nodes for the existing renderer but do not duplicate
+        // the price/capability comparison in the visible tariff pane.
+        if(tariffHeading)tariffHeading.hidden=true;
+        if(costTable)costTable.hidden=true;
+        if(limitHeading)limitHeading.textContent='Лимиты';
+        if(limitLabel)limitLabel.textContent='На операцию';
+        limitTable.after(commissionHeading,commissionTable,compareTrigger);
+        commissionRows.forEach(n=>commissionTable.append(n));
         if(restrictionTrigger)cardPane.insertBefore(restrictionTrigger,cardNote||null);
       }
       if(typeof tariffFee==='function')tariffFee();
@@ -484,8 +488,6 @@
     function syncCard(){
       if(!mounted)return;
       if(restrictionTrigger)restrictionTrigger.hidden=false;
-      const index=cardTypes.findIndex(([key])=>key===cardType);
-      capabilityTable.replaceChildren(...capabilities.slice(0,4).map(([label,...values])=>tariffRow(label,values[index]==='?'?'Уточняется':values[index])));
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
       if(countryRow){
