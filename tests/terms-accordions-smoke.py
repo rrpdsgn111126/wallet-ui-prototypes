@@ -302,7 +302,7 @@ try:
                 sheet=root.locator(".terms-guide-sheet")
                 expect(sheet).to_be_visible()
                 expect(sheet.locator(".sh2")).to_have_text("Условия использования")
-                expect(sheet.get_by_text("Россия, Украина и ещё 13 стран")).to_be_visible()
+                expect(sheet.get_by_text("Карта не работает в России, Украине и ещё 13 странах",exact=True)).to_be_visible()
                 page.keyboard.press("Escape")
                 expect(sheet).to_be_hidden()
                 expect(restrictions).to_be_focused()
