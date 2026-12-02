@@ -65,12 +65,12 @@
 
       '#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt){position:relative;color:transparent!important}'+
       '#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)>*{visibility:hidden!important}'+
-      '#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;width:min(112px,85%);border-radius:999px;background:linear-gradient(100deg,var(--n100,#e9ecf0) 12%,var(--n50,#f6f7f8) 36%,var(--n100,#e9ecf0) 65%);background-size:240% 100%;animation:method-skeleton-wave 1.5s ease-in-out infinite}'+
+      '#v-terms .terms-skeleton-loading :where(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;width:min(112px,85%);border-radius:999px;background:linear-gradient(100deg,var(--n100,#e9ecf0) 12%,var(--n50,#f6f7f8) 36%,var(--n100,#e9ecf0) 65%);background-size:240% 100%;animation:method-skeleton-wave 1.5s ease-in-out infinite}'+
       '#v-terms .terms-skeleton-loading summary .ri::after{inset:0;width:100%;height:100%;transform:none;border-radius:50%}'+
       '#v-terms .terms-skeleton-loading .tbl>.rl>b::after{left:auto;right:0;width:min(100px,100%)}'+
       '#v-terms .terms-skeleton-loading .gt::after{left:var(--ds-row-pad-inline);height:11px;width:75px}'+
       '#v-terms .terms-skeleton-loading :is(.method-chevron,.terms-usage-link,.terms-limit-link){visibility:hidden!important}'+
-      '@media(prefers-reduced-motion:reduce){#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{animation:none;background-position:50% 50%}}'+
+      '@media(prefers-reduced-motion:reduce){#v-terms .terms-skeleton-loading :where(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{animation:none;background-position:50% 50%}}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
     // Only remove the summary note in the method selection sheets.
