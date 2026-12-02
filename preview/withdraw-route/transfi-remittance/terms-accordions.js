@@ -62,6 +62,15 @@
       '#v-terms .terms-country-item{display:inline-block;max-width:100%}'+
       '#v-terms .terms-country-flag{display:inline-block;width:16px;height:16px;border-radius:50%;object-fit:cover;vertical-align:-2px;margin-right:4px;box-shadow:0 0 0 1px var(--n100)}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
+
+      '#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt){position:relative;color:transparent!important}'+
+      '#v-terms .terms-skeleton-loading :is(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)>*{visibility:hidden!important}'+
+      '#v-terms .terms-skeleton-loading :where(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;width:min(112px,85%);border-radius:999px;background:linear-gradient(100deg,var(--n100,#e9ecf0) 12%,var(--n50,#f6f7f8) 36%,var(--n100,#e9ecf0) 65%);background-size:240% 100%;animation:method-skeleton-wave 1.5s ease-in-out infinite}'+
+      '#v-terms .terms-skeleton-loading summary .ri::after{inset:0;width:100%;height:100%;transform:none;border-radius:50%}'+
+      '#v-terms .terms-skeleton-loading .tbl>.rl>b::after{left:auto;right:0;width:min(100px,100%)}'+
+      '#v-terms .terms-skeleton-loading .gt::after{left:var(--ds-row-pad-inline);height:11px;width:75px}'+
+      '#v-terms .terms-skeleton-loading :is(.method-chevron,.terms-usage-link,.terms-limit-link){visibility:hidden!important}'+
+      '@media(prefers-reduced-motion:reduce){#v-terms .terms-skeleton-loading :where(summary .ri,summary .rt,.tbl>.rl>span,.tbl>.rl>b,.gt)::after{animation:none;background-position:50% 50%}}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
     // Only remove the summary note in the method selection sheets.
@@ -194,9 +203,9 @@
     // Reuse its existing local /sbp/quote fixture; never call a real provider
     // or hard-code a second rate. The native painter retains the DS .tbl/.rl
     // compatibility markup and updates the same dynamic row/IDs.
+    let pendingRate=null;
     if(sbpTable&&typeof termsSbp==='function'&&window.altPreview){
       const paintSbp=termsSbp;
-      let pendingRate=null;
       termsSbp=function(){
         paintSbp();
         formatSbpLimit();
@@ -591,6 +600,7 @@ SOFTWARE.
       const issue=document.getElementById('tf-issue');if(issue)issue.textContent=savedIssue;
       nativeTfPaint();
     }
+    let cardPending=null;
     function mountCard(){
       if(!root.classList.contains('on')||cardPane.hidden)return;
       if(!mounted){
@@ -610,8 +620,7 @@ SOFTWARE.
         if(cardNote)cardNote.hidden=true;
         if(restrictionTrigger)cardPane.append(restrictionTrigger);
       }
-      if(typeof tariffFee==='function')tariffFee();
-      if(typeof lmLoad==='function')lmLoad(null).then(syncCard).catch(()=>{});
+      cardPending=Promise.allSettled([typeof tariffFee==='function'?tariffFee():null,typeof lmLoad==='function'?lmLoad(null).then(syncCard):null]);
       syncCard();
     }
     function syncCard(){
@@ -631,12 +640,49 @@ SOFTWARE.
       const issue=document.getElementById('tf-issue');
       if(issue)issue.textContent=cardPrices[cardType];
     }
+    // Cold pane loading mirrors the existing method sheet lifecycle. Preserve
+    // actual DOM and data painters; never create a second tariff component.
+    const skeletonDemo=new URLSearchParams(location.search).get('skeleton')==='demo';
+    const panes=[dep,wd,cardPane,qrPane],ready=new Set();
+    let skeletonToken=0,activeSkeleton=null,termsPending=null;
+    const nativeLoadTerms=loadTerms;
+    loadTerms=function(){
+      if(!termsPending)termsPending=Promise.resolve().then(()=>nativeLoadTerms()).then(()=>pendingRate).finally(()=>{termsPending=null;});
+      return termsPending;
+    };
+    function clearTermsSkeleton(success){
+      skeletonToken++;
+      if(!activeSkeleton)return;
+      const {pane,index}=activeSkeleton;
+      pane.classList.remove('terms-skeleton-loading');
+      pane.inert=false;pane.removeAttribute('aria-busy');
+      if(success)ready.add(index);
+      activeSkeleton=null;
+    }
+    function startTermsSkeleton(index){
+      const pane=panes[index];
+      if(!pane||pane.hidden||!root.classList.contains('on'))return;
+      if(activeSkeleton?.index===index)return;
+      clearTermsSkeleton(false);
+      if(ready.has(index)&&!skeletonDemo)return;
+      const token=++skeletonToken;
+      activeSkeleton={pane,index};
+      pane.classList.add('terms-skeleton-loading');pane.inert=true;
+      pane.setAttribute('aria-busy','true');
+      const source=Promise.resolve().then(()=>index<2?loadTerms():index===2?cardPending:null).catch(()=>null);
+      const pause=new Promise(resolve=>setTimeout(resolve,skeletonDemo?1500:850));
+      Promise.all([source,pause]).then(()=>{
+        if(token!==skeletonToken)return;
+        clearTermsSkeleton(root.classList.contains('on')&&!pane.hidden);
+      });
+    }
     const originalTermsSeg=termsSeg;
     termsSeg=function(i){
       closeGuide();
       originalTermsSeg(i);
       cardPane.hidden=i!==2;qrPane.hidden=i!==3;
       if(i===2)mountCard();else restoreCard();
+      startTermsSkeleton(i);
     };
     cardPane.addEventListener('click',()=>queueMicrotask(syncCard));
     // Reuse the existing limit sheet in the current view rather than navigating.
@@ -653,7 +699,7 @@ SOFTWARE.
     }
     new MutationObserver(()=>{
       if(!root.classList.contains('on')){
-        closeGuide();restoreCard();cardPane.hidden=qrPane.hidden=true;
+        clearTermsSkeleton(false);closeGuide();restoreCard();cardPane.hidden=qrPane.hidden=true;
         if(typeof lmSheet==='function')lmSheet(null);
       }
     }).observe(root,{attributes:true,attributeFilter:['class']});
