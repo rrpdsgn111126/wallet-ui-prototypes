@@ -58,8 +58,9 @@
       '#v-terms .terms-country-mode .terms-guide-heading,#v-terms .terms-country-mode .grab{flex-shrink:0}'+
       '#v-terms .terms-guide-sheet.terms-country-mode{height:auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}'+
       '#v-terms .terms-country-mode .terms-guide-content{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}'+
-      '#v-terms .terms-country-list{list-style:disc;font:var(--ds-text-body-m);color:var(--ds-sem-text-primary);margin:0;padding:0 0 0 24px}'+
-      '#v-terms .terms-country-list li{display:list-item;padding:2px 0}'+
+      '#v-terms .terms-country-paragraph{font:var(--ds-text-body-m);color:var(--ds-sem-text-primary);margin:0;overflow-wrap:normal}'+
+      '#v-terms .terms-country-item{display:inline-block;max-width:100%}'+
+      '#v-terms .terms-country-flag{font-size:14px;margin-right:4px;vertical-align:baseline}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
@@ -453,10 +454,17 @@
       countryState={title:guideTitle.textContent,children:[...guideBody.childNodes],scroll:guideSheet.scrollTop};
       guideSheet.classList.add('terms-country-mode');
       guideTitle.textContent='Недоступные страны';guideBack.hidden=false;close.hidden=true;
-      const names=PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru'));
-      const list=el('ul','terms-country-list');
-      names.forEach(name=>list.append(el('li','',name)));
-      guideBody.replaceChildren(list);
+      const countries=PILOT_BANNED.map(code=>({code,name:ccName(code)})).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+      const paragraph=el('p','terms-country-paragraph');
+      countries.forEach(({code,name},i)=>{
+        const item=el('span','terms-country-item');
+        const flag=el('span','terms-country-flag',ccFlag(code));flag.setAttribute('aria-hidden','true');
+        const label=el('span','terms-country-name',name);
+        item.append(flag,label,document.createTextNode(i===countries.length-1?'.':','));
+        if(i)paragraph.append(document.createTextNode(' '));
+        paragraph.append(item);
+      });
+      guideBody.replaceChildren(paragraph);
       guideBody.scrollTop=0;guideSheet.scrollTop=0;guideBack.focus({preventScroll:true});
     }
     guideBody.addEventListener('click',ev=>{
