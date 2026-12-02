@@ -48,6 +48,7 @@
       '#v-terms .terms-restricted-cross{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--ds-sem-text-primary);font-size:12px;line-height:1}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-body>.terms-usage-link{margin:0 auto;padding:12px 4px}'+
+      '#v-terms .terms-accordion .terms-body>.terms-usage-link{padding-block:12px 28px}'+
       ':is(#v-topup,#v-withdraw) .sheet .lnk[data-act="tariffs"]{display:flex;width:max-content;max-width:100%;justify-content:center;margin:0 auto;padding:12px 4px}'+
       ':is(#v-topup,#v-withdraw) .sheet .lnk[data-act="tariffs"],#v-terms .lnk.terms-usage-link,#v-terms .lnk.terms-limit-link,#v-terms .lnk.terms-limit-link>span{font:var(--ds-text-body-m-strong);color:var(--brand-600)}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
@@ -318,8 +319,8 @@
     }
     if(sbpTable){
       const a=accordion(dep,'sbp','СБП',sbpCap?.querySelector('.cn'),'dep-sbp');
-      sbpTable.append(tariffRow('Срок пополнения','Моментально'));
-      a.body.append(sbpTable);guide(a.body,'sbp','Как проходит пополнение',sbpGuide,null);
+      sbpTable.append(tariffRow('Время пополнения','Моментально'));
+      a.body.append(sbpTable);guide(a.body,'sbp','Как пополнить',sbpGuide,null);
     }
     for(const [pane,coins,common,kind,source,note] of [[dep,depCoins,depCommon,'dep',depGuide,depNote],[wd,wdCoins,wdCommon,'wd',wdGuide,wdNote]]){
       for(const table of coins){
@@ -331,7 +332,7 @@
           const networkRow=el('div','rl'),value=el('b','','Загрузка…');
           networkRow.append(el('span','','Доступные сети'),value);
           shared.append(networkRow);
-          if(kind==='dep')shared.append(tariffRow('Срок пополнения','1–3 минуты после подтверждения сети'));
+          if(kind==='dep')shared.append(tariffRow('Время пополнения','1–3 минуты после подтверждения сети'));
           // Retain the native network renderer and its preceding cap.
           table.style.display='none';
           table.setAttribute('aria-hidden','true');
@@ -354,7 +355,7 @@
         }
         if(cap){cap.classList.add('terms-coin-cap');a.body.append(cap);}
         a.body.append(table);
-        guide(a.body,kind+'-'+coin,kind==='dep'?'Как проходит пополнение':'Как проходит вывод',source,null);
+        guide(a.body,kind+'-'+coin,kind==='dep'?'Как пополнить':'Как вывести',source,null);
       }
     }
     // ALT.VU transfers also need their own timing information after removing the menu notes.
@@ -363,7 +364,7 @@
       const box=el('div','tbl');
       const fee=el('div','rl'),value=el('b','','0 %');
       fee.append(el('span','','Комиссия'),value);
-      const timing=el('div','rl');timing.append(el('span','','Срок пополнения'),el('b','','Мгновенно'));
+      const timing=el('div','rl');timing.append(el('span','','Время пополнения'),el('b','','Мгновенно'));
       box.append(fee,timing);a.body.append(box);
       const source=depCommon.querySelector('#tf-fee-dep');
       if(source)mirrors.push({source,target:value,kind:'dep'});
@@ -374,7 +375,7 @@
         const a=accordion(wd,'transfer','ALT.VU',null,'out-transfer');
         transfer.querySelector('span').textContent='Комиссия';
         const box=el('div','tbl'),timing=el('div','rl');
-        timing.append(el('span','','Срок перевода'),el('b','','Мгновенно'));
+        timing.append(el('span','','Время перевода'),el('b','','Мгновенно'));
         box.append(transfer,timing);a.body.append(box);
       }
     }
