@@ -64,7 +64,7 @@ def assert_table_rows(scope):
     guide=scope.locator(".terms-guide-trigger")
     if guide.count():
         expect(guide).to_have_class(re.compile(r"\blnk\b"))
-        assert guide.evaluate("el => getComputedStyle(el).fontSize === '16px'")
+        assert guide.evaluate("el => getComputedStyle(el).fontSize === '16px' && getComputedStyle(el).fontWeight === '600'")
         assert guide.evaluate("el => getComputedStyle(el).justifyContent === 'center'")
     for row in metrics:
         assert row["display"]=="flex" and row["min"]==row["token"]==60, row
@@ -92,7 +92,9 @@ try:
                 if dark:
                     page.evaluate("document.documentElement.classList.add('dark')")
                 expect(page.locator("#v-topup .sheet .note, #v-withdraw .sheet .note")).to_have_count(0)
-                expect(page.locator("#v-topup .sheet .lnk[data-act='tariffs'], #v-withdraw .sheet .lnk[data-act='tariffs']")).to_have_count(2)
+                menu_links=page.locator("#v-topup .sheet .lnk[data-act='tariffs'], #v-withdraw .sheet .lnk[data-act='tariffs']")
+                expect(menu_links).to_have_count(2)
+                assert menu_links.evaluate_all("els => els.every(el => {const s=getComputedStyle(el);return s.fontSize==='16px'&&s.fontWeight==='600'&&s.justifyContent==='center'})")
                 page.evaluate("termsOpen(0)")
                 root=page.locator("#v-terms")
                 expect(root).to_be_visible()
@@ -267,8 +269,10 @@ try:
                     assert_secondary_values(card)
                 restrictions=card.locator('[data-terms-guide="card-restrictions"]')
                 expect(restrictions).to_have_class(re.compile(r"\blnk\b"))
-                assert restrictions.evaluate("el => getComputedStyle(el).fontSize === '16px'")
-                common_conditions=["Все карты используют общий баланс в USD","Комиссию и курс конвертации можно посмотреть в деталях операции","Карта не работает в России, Украине и ещё 13 странах","Покупка криптовалюты запрещена"]
+                assert restrictions.evaluate("el => getComputedStyle(el).fontSize === '16px' && getComputedStyle(el).fontWeight === '600'")
+                assert raise_link.evaluate("el => {const a=getComputedStyle(el),b=getComputedStyle(document.querySelector('[data-terms-guide=card-restrictions]'));return a.color===b.color&&getComputedStyle(el.querySelector('span')).color===b.color&&a.fontWeight==='600'&&a.fontSize==='16px'}")
+                expect(raise_link.locator("svg path")).to_have_count(1)
+                common_conditions=["Карты используют общий баланс USD","Комиссия и курс конвертации доступны в деталях операции","Недоступно в России, Украине и 13 других странах","Покупка криптовалюты запрещена"]
                 expect(card.locator("#tf-sub")).to_be_hidden()
                 expect(card.locator(".note")).to_be_hidden()
                 for kind in ("plastic","travel","online"):
@@ -279,6 +283,21 @@ try:
                     labels=common_conditions+(["Снятие наличных в банкоматах недоступно"] if kind!="plastic" else [])+(["Apple Pay и Google Wallet недоступны"] if kind=="online" else [])
                     expect(sheet.locator(".terms-guide-content .row:visible .rt")).to_have_text(labels)
                     expect(sheet.locator(".terms-guide-content .rt i")).to_have_count(0)
+                    country=sheet.locator("[data-terms-countries]")
+                    expect(country).to_be_visible()
+                    height=sheet.evaluate("el => el.offsetHeight")
+                    country.click()
+                    expect(sheet.locator(".sh2")).to_have_text("Недоступные страны")
+                    expect(sheet).to_be_visible()
+                    expect(root.locator(".terms-guide-dim")).to_be_visible()
+                    assert abs(sheet.evaluate("el => el.offsetHeight")-height)<=1
+                    countries=page.evaluate("PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru')).join(', ')+'.'")
+                    expect(sheet.locator(".terms-country-paragraph")).to_have_text(countries)
+                    expect(sheet.locator(".terms-guide-back")).to_be_focused()
+                    sheet.locator(".terms-guide-back").click()
+                    expect(sheet.locator(".sh2")).to_have_text("Условия и ограничения")
+                    expect(sheet.locator(".terms-guide-content .row:visible .rt")).to_have_text(labels)
+                    expect(country).to_be_focused()
                     page.keyboard.press("Escape")
                     expect(restrictions).to_be_focused()
                 expect(card.locator('[data-terms-guide="card-compare"]')).to_have_count(0)
@@ -308,7 +327,7 @@ try:
                 sheet=root.locator(".terms-guide-sheet")
                 expect(sheet).to_be_visible()
                 expect(sheet.locator(".sh2")).to_have_text("Условия и ограничения")
-                expect(sheet.get_by_text("Карта не работает в России, Украине и ещё 13 странах",exact=True)).to_be_visible()
+                expect(sheet.get_by_text("Недоступно в России, Украине и 13 других странах",exact=True)).to_be_visible()
                 page.keyboard.press("Escape")
                 expect(sheet).to_be_hidden()
                 expect(restrictions).to_be_focused()
