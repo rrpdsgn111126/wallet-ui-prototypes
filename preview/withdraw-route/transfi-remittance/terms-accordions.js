@@ -48,7 +48,17 @@
       '#v-terms .terms-restricted-cross{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:var(--n100);color:var(--ds-sem-text-primary);font-size:12px;line-height:1}'+
       '#v-terms .terms-coin-cap{display:none!important}'+
       '#v-terms .terms-body>.terms-usage-link{margin:0 auto;padding:12px 4px}'+
+      ':is(#v-topup,#v-withdraw) .sheet .lnk[data-act="tariffs"]{display:flex;width:max-content;max-width:100%;justify-content:center;margin:0 auto;padding:12px 4px}'+
+      ':is(#v-topup,#v-withdraw) .sheet .lnk[data-act="tariffs"],#v-terms .lnk.terms-usage-link,#v-terms .lnk.terms-limit-link,#v-terms .lnk.terms-limit-link>span{font:var(--ds-text-body-m-strong);color:var(--brand-600)}'+
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
+      '#v-terms .terms-guide-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}'+
+      '#v-terms .terms-guide-heading .sh2{margin:0}'+
+      '#v-terms .terms-guide-back{border:0;background:none;color:var(--ds-sem-text-primary);padding:0;display:grid;place-items:center;width:32px;height:32px;flex:none;cursor:pointer}'+
+      '#v-terms .terms-guide-back svg{width:24px;height:24px}'+
+      '#v-terms .terms-guide-sheet.terms-country-mode{display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}'+
+      '#v-terms .terms-country-mode .terms-guide-content{flex:1;min-height:0;overflow-y:auto}'+
+      '#v-terms .terms-country-mode .btn{flex:none}'+
+      '#v-terms .terms-country-paragraph{font:var(--ds-text-body-m);color:var(--ds-sem-text-primary);margin:0 0 16px}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
@@ -92,10 +102,28 @@
     guideSheet.setAttribute('aria-labelledby',guideTitle.id);
     const guideBody=el('div','terms-guide-content');
     const close=el('button','btn','Понятно');close.type='button';
-    guideSheet.append(el('div','grab'),guideTitle,guideBody,close);
+    const guideHeading=el('div','terms-guide-heading');
+    const guideBack=el('button','terms-guide-back');guideBack.type='button';guideBack.hidden=true;guideBack.setAttribute('aria-label','Назад');
+    const backArt=root.querySelector('.head .back svg')?.cloneNode(true);
+    if(backArt){backArt.setAttribute('aria-hidden','true');guideBack.append(backArt);}else guideBack.textContent='←';
+    guideHeading.append(guideBack,guideTitle);
+    guideSheet.append(el('div','grab'),guideHeading,guideBody,close);
     root.append(guideDim,guideSheet);
-    let previous=null;
+    let previous=null,countryState=null;
+    function resetCountryState(){
+      countryState=null;guideBack.hidden=true;
+      guideSheet.classList.remove('terms-country-mode');guideSheet.style.height='';
+    }
+    function backFromCountries(){
+      if(!countryState)return;
+      const state=countryState;resetCountryState();
+      guideTitle.textContent=state.title;guideBody.replaceChildren(...state.children);
+      guideSheet.scrollTop=state.scroll;
+      guideBody.querySelector('[data-terms-countries]')?.focus({preventScroll:true});
+    }
+    guideBack.addEventListener('click',backFromCountries);
     function closeGuide(){
+      resetCountryState();
       guideSheet.hidden=guideDim.hidden=true;
       if(previous&&previous.isConnected)previous.focus({preventScroll:true});
       previous=null;
@@ -132,7 +160,7 @@
       if(linkArrow)button.append(linkArrow.cloneNode(true));
       parent.append(button);
       button.addEventListener('click',()=>{
-        previous=button;guideTitle.textContent=title;
+        resetCountryState();previous=button;guideTitle.textContent=title;
         const copy=source.cloneNode(true);copy.removeAttribute('hidden');copy.removeAttribute('data-way');
         guideBody.replaceChildren(copy);
         if(note){const n=note.cloneNode(true);n.removeAttribute('id');n.removeAttribute('hidden');n.removeAttribute('data-way');guideBody.append(n);}
@@ -375,8 +403,8 @@
       row.querySelector('.rt').textContent=text;
       return row;
     }
-    const balanceCondition=conditionRow(walletStep,'Все карты используют общий баланс в USD');
-    const feeCondition=conditionRow(sbpSteps[1],'Комиссию и курс конвертации можно посмотреть в деталях операции');
+    const balanceCondition=conditionRow(walletStep,'Карты используют общий баланс USD');
+    const feeCondition=conditionRow(sbpSteps[1],'Комиссия и курс конвертации доступны в деталях операции');
     const usageSource=el('div','terms-usage-content');
     const usageTable=el('div','box');
     usageTable.append(balanceCondition,feeCondition);
@@ -407,20 +435,21 @@
     if(countryRow){
       countryRow.querySelector('.pl-chev')?.remove();
       const arrow=chev();countryRow.append(arrow);
-      countryRow.querySelector('.rt').textContent='Карта не работает в России, Украине и ещё 13 странах';
+      countryRow.querySelector('.rt').textContent='Недоступно в России, Украине и 13 других странах';
       countryRow.dataset.termsCountries='1';
       delete countryRow.dataset.act;
       countryRow.setAttribute('role','button');countryRow.tabIndex=0;
     }
     function openCardCountries(){
       if(typeof PILOT_BANNED==='undefined'||typeof ccName!=='function')return;
-      const caption=el('div','p','В этих странах оплата картой не пройдёт');
-      const list=el('div','box');
-      PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru')).forEach(name=>{
-        const row=el('div','row');row.append(el('div','rt',name));list.append(row);
-      });
-      guideBody.replaceChildren(caption,list);
-      close.focus({preventScroll:true});
+      if(countryState)return;
+      countryState={title:guideTitle.textContent,children:[...guideBody.childNodes],scroll:guideSheet.scrollTop};
+      const height=guideSheet.offsetHeight;
+      guideSheet.style.height=height+'px';guideSheet.classList.add('terms-country-mode');
+      guideTitle.textContent='Недоступные страны';guideBack.hidden=false;
+      const names=PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru'));
+      guideBody.replaceChildren(el('p','terms-country-paragraph',names.join(', ')+'.'));
+      guideBody.scrollTop=0;guideSheet.scrollTop=0;guideBack.focus({preventScroll:true});
     }
     guideBody.addEventListener('click',ev=>{
       if(ev.target.closest('[data-terms-countries]')){ev.preventDefault();ev.stopPropagation();openCardCountries();}
@@ -464,7 +493,9 @@
     const limitLink=el('button','lnk terms-limit-link','Поднять до 80 000 $');
     const limitLinkText=el('span','','Поднять до 80 000 $');
     limitLink.replaceChildren(limitLinkText);
-    if(linkArrow)limitLink.append(linkArrow.cloneNode(true));
+    const raiseArrow=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    raiseArrow.setAttribute('viewBox','0 0 24 24');raiseArrow.setAttribute('fill','none');raiseArrow.setAttribute('stroke','currentColor');raiseArrow.setAttribute('stroke-width','1.8');raiseArrow.setAttribute('stroke-linecap','round');raiseArrow.setAttribute('stroke-linejoin','round');raiseArrow.setAttribute('aria-hidden','true');
+    raiseArrow.innerHTML='<path d="M6 18 18 6M7 6h11v11"/>';limitLink.append(raiseArrow);
     limitLink.type='button';limitLink.hidden=true;
     limitLink.setAttribute('aria-haspopup','dialog');
     const nativeLimitRow=limitTable.querySelector('#lm-row');
@@ -544,12 +575,8 @@
       cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
       onlineRestriction.hidden=cardType!=='online';
       cashRestriction.hidden=cardType==='plastic';
-      if(countryRow){
-        const online=cardType==='online',arrow=countryRow.querySelector('.method-chevron');
-        if(arrow)arrow.hidden=online;
-        if(online){delete countryRow.dataset.termsCountries;countryRow.removeAttribute('role');countryRow.removeAttribute('tabindex');}
-        else{countryRow.dataset.termsCountries='1';countryRow.setAttribute('role','button');countryRow.tabIndex=0;}
-      }
+      // All three card products share the existing country catalogue in this prototype.
+      if(countryRow)countryRow.dataset.termsCountries='1';
       const issue=document.getElementById('tf-issue');
       if(issue)issue.textContent=cardPrices[cardType];
     }
