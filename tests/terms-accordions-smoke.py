@@ -14,6 +14,21 @@ BASE=f"http://127.0.0.1:{PORT}/transfi-remittance/"
 OUT=ROOT/"artifacts"/"withdraw-route"
 OUT.mkdir(parents=True,exist_ok=True)
 
+def check_terms_skeleton(page, pane, selector, circle=False):
+    expect(pane).to_have_class(re.compile("terms-skeleton-loading"))
+    expect(pane).to_have_attribute("aria-busy","true")
+    assert pane.evaluate("el => el.inert")
+    piece=pane.locator(selector).first
+    assert piece.evaluate("el => getComputedStyle(el,'::after').animationName")=="method-skeleton-wave"
+    if circle:
+        assert piece.evaluate("el => getComputedStyle(el,'::after').borderRadius")=="50%"
+    before=piece.evaluate("el => el.getBoundingClientRect().height")
+    page.screenshot(path=str(OUT/f"terms-skeleton-{pane.get_attribute('class').split()[1]}-{page.viewport_size['width']}.png"))
+    expect(pane).not_to_have_class(re.compile("terms-skeleton-loading"))
+    assert not pane.evaluate("el => el.inert")
+    assert not pane.get_attribute("aria-busy")
+    assert abs(piece.evaluate("el => el.getBoundingClientRect().height")-before)<=1
+
 def assert_secondary_values(scope):
     values=scope.evaluate("""el => {
       const selector='.tbl > .rl > b, .tbl > .rl > b span, .box > .row > .rv, .box > .row > .rv span';
@@ -100,6 +115,7 @@ try:
                 page.evaluate("termsOpen(0)")
                 root=page.locator("#v-terms")
                 expect(root).to_be_visible()
+                check_terms_skeleton(page,root.locator(".tp-dep"),"summary .ri",True)
                 expect(root.locator(".tp-dep > .lead, .tp-wd > .lead")).to_have_count(0)
                 expect(root.locator('[data-terms-method="sbp"] summary .rt')).to_have_text("СБП")
                 for key in ("sbp","dep-USDT","dep-USDC"):
@@ -187,6 +203,7 @@ try:
                 expect(altdep.locator(".tbl > .rl > span")).to_have_text(["Комиссия","Время пополнения"])
                 altdep.locator("summary").click()
                 root.locator('[data-tseg="1"]').click()
+                check_terms_skeleton(page,root.locator(".tp-wd"),"summary .ri",True)
                 expect(root.locator(".tp-wd")).to_be_visible()
                 expect(root.locator(".tp-dep")).to_be_hidden()
                 for key in ("wd-USDT","wd-USDC","transfer"):
@@ -239,6 +256,7 @@ try:
                 card=root.locator(".tp-card")
                 expect(card).to_be_hidden()
                 root.locator('[data-tseg="2"]').click()
+                check_terms_skeleton(page,card,".tbl:visible > .rl:visible > span")
                 expect(card).to_be_visible()
                 expect(root.locator(".tp-dep")).to_be_hidden()
                 expect(root.locator(".tp-wd")).to_be_hidden()
@@ -331,6 +349,7 @@ try:
                 expect(card.locator("#tf-seg svg")).to_have_count(3)
                 root.locator('[data-tseg="3"]').click()
                 qr_pane=root.locator(".tp-qr")
+                check_terms_skeleton(page,qr_pane,".tbl > .rl > span")
                 expect(qr_pane).to_be_visible()
                 expect(card).to_be_hidden()
                 expect(qr_pane.locator(".tf-sub, .gt")).to_have_count(0)
@@ -359,6 +378,7 @@ try:
                 expect(restrictions).to_be_focused()
                 page.screenshot(path=str(OUT/f"terms-card-{width}-{'dark' if dark else 'light'}.png"))
                 root.locator('[data-tseg="0"]').click()
+                assert not root.locator(".tp-dep").evaluate("el => el.inert"), "Cached tab must open immediately"
                 expect(card).to_be_hidden()
                 expect(page.locator("#v-card-tariffs #tf-issue")).to_have_count(1)
                 root.locator('[data-tseg="2"]').click()
