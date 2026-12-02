@@ -66,6 +66,8 @@ def assert_table_rows(scope):
         expect(guide).to_have_class(re.compile(r"\blnk\b"))
         assert guide.evaluate("el => getComputedStyle(el).fontSize === '16px' && getComputedStyle(el).fontWeight === '600'")
         assert guide.evaluate("el => getComputedStyle(el).justifyContent === 'center'")
+        assert guide.evaluate("""el => {const s=getComputedStyle(el);return s.paddingTop==='12px'&&s.paddingBottom==='28px'}""")
+        assert guide.evaluate("""el => {const row=[...el.parentElement.querySelectorAll('.tbl > .rl')].filter(n=>n.getClientRects().length).at(-1);const body=el.parentElement.getBoundingClientRect();const link=el.getBoundingClientRect();const text=[...el.childNodes].find(n=>n.nodeType===3);const range=document.createRange();range.selectNode(text);const r=range.getBoundingClientRect();const last=Math.max(...[...row.children].map(n=>n.getBoundingClientRect().bottom));return Math.abs((r.top-last)-(body.bottom-r.bottom))<=10;}"""), "Guide link optical spacing differs"
     for row in metrics:
         assert row["display"]=="flex" and row["min"]==row["token"]==60, row
         assert row["top"]==row["pad"]==10 and row["left"]==row["inline"]==16, row
@@ -133,7 +135,7 @@ try:
                         quote=page.evaluate("api('/sbp/quote',{},true)")
                         assert float(quote["rate"])==88.88
                         assert acc.locator(".tbl > .rl").count()==4
-                        expect(acc.locator(".tbl > .rl").last.locator("span")).to_have_text("Срок пополнения")
+                        expect(acc.locator(".tbl > .rl").last.locator("span")).to_have_text("Время пополнения")
                         expect(acc.locator(".tbl > .rl").last.locator("b")).to_have_text("Моментально")
                         page.screenshot(path=str(OUT/f"terms-sbp-{width}-{'dark' if dark else 'light'}.png"))
                     if key!="sbp":
@@ -142,7 +144,7 @@ try:
                         expect(table).to_have_count(1)
                         rows=table.locator(".rl")
                         expect(rows).to_have_count(6)
-                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети","Срок пополнения")):
+                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети","Время пополнения")):
                             expect(rows.nth(i).locator("span").first).to_contain_text(label)
                         expect(rows.nth(2).locator("span")).to_have_text("Курс зачисления (1 : 1)")
                         expect(rows.nth(2).locator("i")).to_have_count(0)
@@ -157,10 +159,11 @@ try:
                         expect(acc.get_by_text("Сети и минимумы",exact=True)).to_have_count(0)
                         page.screenshot(path=str(OUT/f"terms-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                     trigger=acc.locator(".terms-guide-trigger")
+                    expect(trigger).to_have_text("Как пополнить")
                     trigger.click()
                     sheet=root.locator(".terms-guide-sheet")
                     expect(sheet).to_be_visible()
-                    expect(sheet.locator(".sh2")).to_have_text("Как проходит пополнение")
+                    expect(sheet.locator(".sh2")).to_have_text("Как пополнить")
                     expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары на счёт"] if key=="sbp" else ["Выберите монету и сеть в alt.vu","Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Получите доллары на счёт"]
                     steps=sheet.locator(".terms-guide-content > .box > .row")
                     expect(steps).to_have_count(len(expected_steps))
@@ -181,7 +184,7 @@ try:
                 expect(altdep.locator("summary .ri img")).to_be_visible()
                 altdep.locator("summary").click()
                 expect(altdep.locator(".tbl > .rl > b")).to_have_text(["0 %","Мгновенно"])
-                expect(altdep.locator(".tbl > .rl > span")).to_have_text(["Комиссия","Срок пополнения"])
+                expect(altdep.locator(".tbl > .rl > span")).to_have_text(["Комиссия","Время пополнения"])
                 altdep.locator("summary").click()
                 root.locator('[data-tseg="1"]').click()
                 expect(root.locator(".tp-wd")).to_be_visible()
@@ -196,7 +199,7 @@ try:
                     rows=table.locator(".rl")
                     if key=="transfer":
                         expect(rows).to_have_count(2)
-                        expect(rows.locator("span")).to_have_text(["Комиссия","Срок перевода"])
+                        expect(rows.locator("span")).to_have_text(["Комиссия","Время перевода"])
                         expect(rows.locator("b")).to_have_text(["0 %","Мгновенно"])
                         expect(acc.locator(".terms-guide-trigger")).to_have_count(0)
                     else:
@@ -212,10 +215,11 @@ try:
                         expect(rows.nth(4).locator("b")).to_have_text(", ".join(names))
                         page.screenshot(path=str(OUT/f"terms-wd-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                         trigger=acc.locator(".terms-guide-trigger")
+                        expect(trigger).to_have_text("Как вывести")
                         trigger.click()
                         sheet=root.locator(".terms-guide-sheet")
                         expect(sheet).to_be_visible()
-                        expect(sheet.locator(".sh2")).to_have_text("Как проходит вывод")
+                        expect(sheet.locator(".sh2")).to_have_text("Как вывести")
                         expected_steps=["Выберите монету и сеть","Укажите адрес кошелька и сумму вывода","Комиссия сети списывается сверх суммы перевода","Подтвердите вывод ПИН-кодом","Отправим в сеть за 5 минут. Зачисление зависит от сети"]
                         steps=sheet.locator(".terms-guide-content > .box > .row")
                         expect(steps).to_have_count(len(expected_steps))
