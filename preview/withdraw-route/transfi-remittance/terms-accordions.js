@@ -259,8 +259,7 @@
       [cryptoSteps[1],"Выберите монету и сеть"],
       [walletStep,"Укажите адрес кошелька и сумму вывода"],
       [walletStep,"Комиссия сети списывается сверх суммы перевода"],
-      [wdSteps[0],"Подтвердите вывод ПИН-кодом"],
-      [wdSteps[1],"Отправим в сеть за 5 минут. Зачисление зависит от сети"]
+      [wdSteps[0],"Подтвердите вывод ПИН-кодом"]
     ]);
     wdGuide.querySelectorAll(':scope > .row').forEach(row=>{
       row.removeAttribute('data-way');row.removeAttribute('hidden');
@@ -334,6 +333,7 @@
           networkRow.append(el('span','','Доступные сети'),value);
           shared.append(networkRow);
           if(kind==='dep')shared.append(tariffRow('Время пополнения','1–3 минуты после подтверждения сети'));
+          else shared.append(tariffRow('Время вывода','Отправка в сеть за 5 минут. Зачисление зависит от сети'));
           // Retain the native network renderer and its preceding cap.
           table.style.display='none';
           table.setAttribute('aria-hidden','true');
@@ -365,7 +365,7 @@
       const box=el('div','tbl');
       const fee=el('div','rl'),value=el('b','','0 %');
       fee.append(el('span','','Комиссия'),value);
-      const timing=el('div','rl');timing.append(el('span','','Время пополнения'),el('b','','Мгновенно'));
+      const timing=el('div','rl');timing.append(el('span','','Время пополнения'),el('b','','Моментально'));
       box.append(fee,timing);a.body.append(box);
       const source=depCommon.querySelector('#tf-fee-dep');
       if(source)mirrors.push({source,target:value,kind:'dep'});
@@ -376,7 +376,7 @@
         const a=accordion(wd,'transfer','ALT.VU',null,'out-transfer');
         transfer.querySelector('span').textContent='Комиссия';
         const box=el('div','tbl'),timing=el('div','rl');
-        timing.append(el('span','','Время перевода'),el('b','','Мгновенно'));
+        timing.append(el('span','','Время вывода'),el('b','','Моментально'));
         box.append(transfer,timing);a.body.append(box);
       }
     }
