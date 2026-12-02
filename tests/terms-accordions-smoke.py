@@ -183,7 +183,7 @@ try:
                 expect(altdep).to_be_visible()
                 expect(altdep.locator("summary .ri img")).to_be_visible()
                 altdep.locator("summary").click()
-                expect(altdep.locator(".tbl > .rl > b")).to_have_text(["0 %","Мгновенно"])
+                expect(altdep.locator(".tbl > .rl > b")).to_have_text(["0 %","Моментально"])
                 expect(altdep.locator(".tbl > .rl > span")).to_have_text(["Комиссия","Время пополнения"])
                 altdep.locator("summary").click()
                 root.locator('[data-tseg="1"]').click()
@@ -199,13 +199,13 @@ try:
                     rows=table.locator(".rl")
                     if key=="transfer":
                         expect(rows).to_have_count(2)
-                        expect(rows.locator("span")).to_have_text(["Комиссия","Время перевода"])
-                        expect(rows.locator("b")).to_have_text(["0 %","Мгновенно"])
+                        expect(rows.locator("span")).to_have_text(["Комиссия","Время вывода"])
+                        expect(rows.locator("b")).to_have_text(["0 %","Моментально"])
                         expect(acc.locator(".terms-guide-trigger")).to_have_count(0)
                     else:
                         coin=key.split("-")[1]
-                        expect(rows).to_have_count(5)
-                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс (1 : 1)","Минимальная сумма вывода","Доступные сети")):
+                        expect(rows).to_have_count(6)
+                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс (1 : 1)","Минимальная сумма вывода","Доступные сети","Время вывода")):
                             expect(rows.nth(i).locator("span")).to_have_text(label)
                         expect(rows.nth(1).locator("b")).to_have_text(f"1 {coin}")
                         expect(rows.nth(2).locator("b")).to_have_text(f"1 $ = 1 {coin}")
@@ -213,6 +213,7 @@ try:
                         names=page.evaluate("""async coin => (await netAll()).filter(n=>n.coin===coin&&n.can_withdraw!==false)
                           .sort((a,b)=>netOrder(a.key)-netOrder(b.key)).map(n=>netName(n.key))""",coin)
                         expect(rows.nth(4).locator("b")).to_have_text(", ".join(names))
+                        expect(rows.nth(5).locator("b")).to_have_text("Отправка в сеть за 5 минут. Зачисление зависит от сети")
                         page.screenshot(path=str(OUT/f"terms-wd-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                         trigger=acc.locator(".terms-guide-trigger")
                         expect(trigger).to_have_text("Как вывести")
@@ -220,7 +221,7 @@ try:
                         sheet=root.locator(".terms-guide-sheet")
                         expect(sheet).to_be_visible()
                         expect(sheet.locator(".sh2")).to_have_text("Как вывести")
-                        expected_steps=["Выберите монету и сеть","Укажите адрес кошелька и сумму вывода","Комиссия сети списывается сверх суммы перевода","Подтвердите вывод ПИН-кодом","Отправим в сеть за 5 минут. Зачисление зависит от сети"]
+                        expected_steps=["Выберите монету и сеть","Укажите адрес кошелька и сумму вывода","Комиссия сети списывается сверх суммы перевода","Подтвердите вывод ПИН-кодом"]
                         steps=sheet.locator(".terms-guide-content > .box > .row")
                         expect(steps).to_have_count(len(expected_steps))
                         for i,label in enumerate(expected_steps):
