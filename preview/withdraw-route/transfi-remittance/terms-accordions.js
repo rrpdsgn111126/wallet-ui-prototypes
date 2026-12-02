@@ -53,12 +53,12 @@
       '#v-terms .terms-guide-sheet{max-height:85%;overflow-y:auto}'+
       '#v-terms .terms-guide-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}'+
       '#v-terms .terms-guide-heading .sh2{margin:0}'+
-      '#v-terms .terms-guide-back{border:0;background:none;color:var(--ds-sem-text-primary);padding:0;display:grid;place-items:center;width:32px;height:32px;flex:none;cursor:pointer}'+
-      '#v-terms .terms-guide-back svg{width:24px;height:24px}'+
-      '#v-terms .terms-guide-sheet.terms-country-mode{display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}'+
-      '#v-terms .terms-country-mode .terms-guide-content{flex:1;min-height:0;overflow-y:auto}'+
-      '#v-terms .terms-country-mode .btn{flex:none}'+
-      '#v-terms .terms-country-paragraph{font:var(--ds-text-body-m);color:var(--ds-sem-text-primary);margin:0 0 16px}'+
+      '#v-terms .terms-guide-back{border:0;padding:0;cursor:pointer}'+
+      '#v-terms .terms-country-mode .terms-guide-heading,#v-terms .terms-country-mode .grab{flex-shrink:0}'+
+      '#v-terms .terms-guide-sheet.terms-country-mode{height:auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}'+
+      '#v-terms .terms-country-mode .terms-guide-content{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}'+
+      '#v-terms .terms-country-list{list-style:disc;font:var(--ds-text-body-m);color:var(--ds-sem-text-primary);margin:0;padding:0 0 0 24px}'+
+      '#v-terms .terms-country-list li{display:list-item;padding:2px 0}'+
       '#v-terms .terms-guide-sheet .box{margin:0 0 16px}'+
       '#v-terms [hidden]{display:none!important}';
     document.head.append(style);
@@ -103,7 +103,7 @@
     const guideBody=el('div','terms-guide-content');
     const close=el('button','btn','Понятно');close.type='button';
     const guideHeading=el('div','terms-guide-heading');
-    const guideBack=el('button','terms-guide-back');guideBack.type='button';guideBack.hidden=true;guideBack.setAttribute('aria-label','Назад');
+    const guideBack=el('button','back terms-guide-back');guideBack.type='button';guideBack.hidden=true;guideBack.setAttribute('aria-label','Назад');
     const backArt=root.querySelector('.head .back svg')?.cloneNode(true);
     if(backArt){backArt.setAttribute('aria-hidden','true');guideBack.append(backArt);}else guideBack.textContent='←';
     guideHeading.append(guideBack,guideTitle);
@@ -111,7 +111,7 @@
     root.append(guideDim,guideSheet);
     let previous=null,countryState=null;
     function resetCountryState(){
-      countryState=null;guideBack.hidden=true;
+      countryState=null;guideBack.hidden=true;close.hidden=false;
       guideSheet.classList.remove('terms-country-mode');guideSheet.style.height='';
     }
     function backFromCountries(){
@@ -128,12 +128,12 @@
       if(previous&&previous.isConnected)previous.focus({preventScroll:true});
       previous=null;
     }
-    guideDim.addEventListener('click',closeGuide);close.addEventListener('click',closeGuide);
+    guideDim.addEventListener('click',()=>countryState?backFromCountries():closeGuide());close.addEventListener('click',closeGuide);
     const sheetObserver=new MutationObserver(()=>{if(guideSheet.hidden&&previous)closeGuide();});
     sheetObserver.observe(guideSheet,{attributes:true,attributeFilter:['hidden']});
     document.addEventListener('keydown',ev=>{
       if(guideSheet.hidden)return;
-      if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();closeGuide();}
+      if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();if(countryState)backFromCountries();else closeGuide();}
       if(ev.key==='Tab'){
         const focusable=[...guideSheet.querySelectorAll('button:not([disabled]),[tabindex="0"]')].filter(n=>n.getClientRects().length);
         if(focusable.length){const i=focusable.indexOf(document.activeElement);ev.preventDefault();focusable[(i+(ev.shiftKey?-1:1)+focusable.length)%focusable.length].focus();}
@@ -415,7 +415,7 @@
     const usageTable=el('div','box');
     usageTable.append(balanceCondition,feeCondition);
     usageSource.append(usageTable,el('div','gt','Ограничения'),cardRestrictions);
-    if(cryptoRestriction)cryptoRestriction.querySelector('.rt').textContent='Покупка криптовалюты запрещена';
+    if(cryptoRestriction)cryptoRestriction.querySelector('.rt').textContent='Запрещена покупка криптовалюты';
     const onlineRestriction=el('div','row');
     // Reuse the icon of the native card's Apple Pay / Google Wallet row.
     const walletIcon=[...document.querySelectorAll('#v-card .row')].find(n=>n.querySelector('.rt')?.textContent.includes('Apple Pay / Google Wallet'))?.querySelector('.ri');
@@ -450,11 +450,12 @@
       if(typeof PILOT_BANNED==='undefined'||typeof ccName!=='function')return;
       if(countryState)return;
       countryState={title:guideTitle.textContent,children:[...guideBody.childNodes],scroll:guideSheet.scrollTop};
-      const height=guideSheet.offsetHeight;
-      guideSheet.style.height=height+'px';guideSheet.classList.add('terms-country-mode');
-      guideTitle.textContent='Недоступные страны';guideBack.hidden=false;
+      guideSheet.classList.add('terms-country-mode');
+      guideTitle.textContent='Недоступные страны';guideBack.hidden=false;close.hidden=true;
       const names=PILOT_BANNED.map(ccName).sort((a,b)=>a.localeCompare(b,'ru'));
-      guideBody.replaceChildren(el('p','terms-country-paragraph',names.join(', ')+'.'));
+      const list=el('ul','terms-country-list');
+      names.forEach(name=>list.append(el('li','',name)));
+      guideBody.replaceChildren(list);
       guideBody.scrollTop=0;guideSheet.scrollTop=0;guideBack.focus({preventScroll:true});
     }
     guideBody.addEventListener('click',ev=>{
@@ -510,6 +511,10 @@
     const commissionHeading=el('div','gt','Комиссии');
     const commissionTable=el('div','tbl');commissionTable.dataset.termsCardCommissions='1';
     const commissionRows=[...(costTable?.children||[])].slice(2);
+    const cashCommission=commissionRows.find(n=>n.classList.contains('pl-cash'));
+    const cashCommissionCaption=cashCommission?.querySelector('i');
+    const cashCommissionValue=cashCommission?.querySelector('b');
+    const cashOriginalValue=cashCommissionValue?.textContent;
     const commissionAnchors=commissionRows.map(n=>{const a=document.createComment('terms-card-commission');n.before(a);return a;});
 
     const validCardType=k=>cardTypes.some(([key])=>key===k);
@@ -535,6 +540,8 @@
     function restoreCard(){
       if(!mounted)return;
       mounted=false;
+      if(cashCommissionCaption)cashCommissionCaption.hidden=false;
+      if(cashCommissionValue)cashCommissionValue.textContent=cashOriginalValue;
       commissionRows.forEach((n,i)=>commissionAnchors[i].after(n));
       if(cardNote)cardNote.hidden=false;
       if(tariffHeading)tariffHeading.hidden=false;
@@ -578,7 +585,11 @@
       if(restrictionTrigger)restrictionTrigger.hidden=false;
       limitLink.hidden=cardType==='online'||(nativeLimitRow.hidden&&nativeLimitHint.hidden);
       limitLinkText.textContent=!nativeLimitRow.hidden&&lmRaised()?'Повышенный лимит':'Поднять до 80 000 $';
-      cardPane.querySelectorAll('.pl-cash').forEach(n=>n.hidden=cardType!=='plastic');
+      if(cashCommission){
+        cashCommission.hidden=false;
+        if(cashCommissionCaption)cashCommissionCaption.hidden=true;
+        if(cashCommissionValue)cashCommissionValue.textContent=cardType==='plastic'?cashOriginalValue:'Недоступно';
+      }
       onlineRestriction.hidden=cardType!=='online';
       cashRestriction.hidden=cardType==='plastic';
       // All three card products share the existing country catalogue in this prototype.
