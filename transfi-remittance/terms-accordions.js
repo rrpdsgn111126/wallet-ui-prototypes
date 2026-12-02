@@ -176,6 +176,11 @@
     function formatSbpLimit(){
       const rate=sbpTable?.querySelector('#tf-sbp-rate b');
       if(rate&&/\bRUB\b/.test(rate.textContent))rate.textContent=rate.textContent.replace(/\bRUB\b/g,'₽');
+      const caption=sbpTable?.querySelector('#tf-sbp-rate i');
+      if(caption){
+        const stamp=waysKnown()?.sbp?.rate_at||new Date().toISOString();
+        caption.textContent='фиксируется на 15 минут ('+hhmm(stamp)+')';
+      }
       if(!sbpLimit)return;
       const label=sbpLimit.closest('.rl')?.querySelector(':scope > span');
       if(label)label.textContent='Лимит на операцию';
@@ -235,14 +240,13 @@
     compactGuide(sbpGuide,[
       [sbpSteps[0],"Выберите банк, где у вас счёт в рублях"],
       [sbpSteps[1],"Оплатите в приложении банка"],
-      [sbpSteps[2],"Получите доллары за секунды после оплаты по курсу, зафиксированному на 15 минут"]
+      [sbpSteps[2],"Получите доллары на счёт"]
     ]);
     compactGuide(depGuide,[
       [cryptoSteps[1],"Выберите монету и сеть в alt.vu"],
       [sbpSteps[1],"Отправьте перевод по полученным реквизитам"],
       [walletStep,"Комиссию сети платит отправитель"],
-      [cryptoSteps[0],"Зачисление за 1–3 минуты после подтверждения сети"],
-      [sbpSteps[2],"Получите доллары на счёт по курсу 1 : 1"]
+      [sbpSteps[2],"Получите доллары на счёт"]
     ]);
     // The wallet icon is reused from the withdrawal instruction; its
     // visibility flag belongs to that source, not to the deposit step.
@@ -314,6 +318,7 @@
     }
     if(sbpTable){
       const a=accordion(dep,'sbp','СБП',sbpCap?.querySelector('.cn'),'dep-sbp');
+      sbpTable.append(tariffRow('Срок пополнения','Моментально'));
       a.body.append(sbpTable);guide(a.body,'sbp','Как проходит пополнение',sbpGuide,null);
     }
     for(const [pane,coins,common,kind,source,note] of [[dep,depCoins,depCommon,'dep',depGuide,depNote],[wd,wdCoins,wdCommon,'wd',wdGuide,wdNote]]){
@@ -326,6 +331,7 @@
           const networkRow=el('div','rl'),value=el('b','','Загрузка…');
           networkRow.append(el('span','','Доступные сети'),value);
           shared.append(networkRow);
+          if(kind==='dep')shared.append(tariffRow('Срок пополнения','1–3 минуты после подтверждения сети'));
           // Retain the native network renderer and its preceding cap.
           table.style.display='none';
           table.setAttribute('aria-hidden','true');
@@ -357,7 +363,7 @@
       const box=el('div','tbl');
       const fee=el('div','rl'),value=el('b','','0 %');
       fee.append(el('span','','Комиссия'),value);
-      const timing=el('div','rl');timing.append(el('span','','Срок зачисления'),el('b','','Мгновенно'));
+      const timing=el('div','rl');timing.append(el('span','','Срок пополнения'),el('b','','Мгновенно'));
       box.append(fee,timing);a.body.append(box);
       const source=depCommon.querySelector('#tf-fee-dep');
       if(source)mirrors.push({source,target:value,kind:'dep'});

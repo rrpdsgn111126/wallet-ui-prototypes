@@ -125,20 +125,24 @@ try:
                         rate=acc.locator("#tf-sbp-rate")
                         expect(rate).to_be_visible()
                         expect(rate.locator("span")).to_contain_text("Курс")
-                        expect(rate.locator("i")).to_contain_text("курс банка-партнёра")
+                        expect(rate.locator("i")).to_have_text(re.compile(r"фиксируется на 15 минут \(\d{2}:\d{2}\)"))
+                        stamp=page.evaluate("hhmm(waysKnown().sbp.rate_at)")
+                        expect(rate.locator("i")).to_have_text(f"фиксируется на 15 минут ({stamp})")
                         expect(rate.locator("b")).to_have_text(re.compile(r"1\s*\$\s*=\s*88[.,]88\s*₽"))
                         assert rate.evaluate("r => !r.classList.contains('sk')")
                         quote=page.evaluate("api('/sbp/quote',{},true)")
                         assert float(quote["rate"])==88.88
-                        assert acc.locator(".tbl > .rl").count()==3
+                        assert acc.locator(".tbl > .rl").count()==4
+                        expect(acc.locator(".tbl > .rl").last.locator("span")).to_have_text("Срок пополнения")
+                        expect(acc.locator(".tbl > .rl").last.locator("b")).to_have_text("Моментально")
                         page.screenshot(path=str(OUT/f"terms-sbp-{width}-{'dark' if dark else 'light'}.png"))
                     if key!="sbp":
                         coin=key.split("-")[1]
                         table=acc.locator(".terms-body > .tbl:visible")
                         expect(table).to_have_count(1)
                         rows=table.locator(".rl")
-                        expect(rows).to_have_count(5)
-                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети")):
+                        expect(rows).to_have_count(6)
+                        for i,label in enumerate(("Комиссия сервиса","Комиссия сети","Курс зачисления","Минимальная сумма","Доступные сети","Срок пополнения")):
                             expect(rows.nth(i).locator("span").first).to_contain_text(label)
                         expect(rows.nth(2).locator("span")).to_have_text("Курс зачисления (1 : 1)")
                         expect(rows.nth(2).locator("i")).to_have_count(0)
@@ -149,6 +153,7 @@ try:
                           .sort((a,b)=>netOrder(a.key)-netOrder(b.key)).map(n=>({name:netName(n.key),confirmations:confirmsWord(n.confirmations)}))""",coin)
                         assert networks
                         expect(rows.nth(4).locator("b")).to_have_text(", ".join(n["name"] for n in networks))
+                        expect(rows.nth(5).locator("b")).to_have_text("1–3 минуты после подтверждения сети")
                         expect(acc.get_by_text("Сети и минимумы",exact=True)).to_have_count(0)
                         page.screenshot(path=str(OUT/f"terms-{coin}-{width}-{'dark' if dark else 'light'}.png"))
                     trigger=acc.locator(".terms-guide-trigger")
@@ -156,7 +161,7 @@ try:
                     sheet=root.locator(".terms-guide-sheet")
                     expect(sheet).to_be_visible()
                     expect(sheet.locator(".sh2")).to_have_text("Как проходит пополнение")
-                    expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары за секунды после оплаты по курсу, зафиксированному на 15 минут"] if key=="sbp" else ["Выберите монету и сеть в alt.vu","Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Зачисление за 1–3 минуты после подтверждения сети","Получите доллары на счёт по курсу 1 : 1"]
+                    expected_steps=["Выберите банк, где у вас счёт в рублях","Оплатите в приложении банка","Получите доллары на счёт"] if key=="sbp" else ["Выберите монету и сеть в alt.vu","Отправьте перевод по полученным реквизитам","Комиссию сети платит отправитель","Получите доллары на счёт"]
                     steps=sheet.locator(".terms-guide-content > .box > .row")
                     expect(steps).to_have_count(len(expected_steps))
                     for i,label in enumerate(expected_steps):
@@ -176,6 +181,7 @@ try:
                 expect(altdep.locator("summary .ri img")).to_be_visible()
                 altdep.locator("summary").click()
                 expect(altdep.locator(".tbl > .rl > b")).to_have_text(["0 %","Мгновенно"])
+                expect(altdep.locator(".tbl > .rl > span")).to_have_text(["Комиссия","Срок пополнения"])
                 altdep.locator("summary").click()
                 root.locator('[data-tseg="1"]').click()
                 expect(root.locator(".tp-wd")).to_be_visible()
