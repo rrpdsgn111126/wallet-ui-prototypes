@@ -1,0 +1,54 @@
+/* One phone-wide scrollbar policy. The actual scrolling element may be the
+   screen (#v-profile, #v-earn, ...), not its child .wrap.
+   Suppress native tracks and any reserved gutter from the FIRST paint.
+   Actual scroll/drag mechanics remain native. */
+.phone :is(.view, .wrap, .feed, .bk-pg, .prt-sheet, .sbp-qsh,
+            .sheet, .duo-pg, .duo-rc, .tf-scroll, .tf-method-sheet,
+            [data-overlay-scroll]) {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+  -ms-overflow-style: none;
+}
+.phone :is(.view, .wrap, .feed, .bk-pg, .prt-sheet, .sbp-qsh,
+            .sheet, .duo-pg, .duo-rc, .tf-scroll, .tf-method-sheet,
+            [data-overlay-scroll])::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+/* Runtime marker also supports explicitly opted-in custom scrollports. */
+.phone .ds-overlay-scroll {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+  -ms-overflow-style: none;
+}
+.phone .ds-overlay-scroll::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.ds-scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 4px;
+  min-height: 28px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--n400, #8a8686);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 14;
+  transition: opacity 160ms ease;
+  touch-action: none;
+  cursor: grab;
+}
+.ds-scroll-thumb.is-visible {
+  opacity: .9;
+  pointer-events: auto;
+}
+.ds-scroll-thumb.is-dragging { transition: none; cursor: grabbing; }
+html.dark .ds-scroll-thumb { background: var(--n400, #9d9892); }
+@media (prefers-reduced-motion: reduce) {
+  .ds-scroll-thumb { transition: none; }
+}

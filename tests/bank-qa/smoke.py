@@ -80,6 +80,32 @@ async def assert_currency_icon(page, selector, currency):
         assert values["amountStroke"] == values["stroke"], values
 
 
+async def assert_picker_flag(page, selector, currency):
+    """Editable bank currency uses an EU/US/GB flag in the shared icon frame."""
+    options={"EUR":"EU","USD":"US","GBP":"GB"}
+    assert currency in options, currency
+    metrics=await page.locator(selector).evaluate("""field => {
+      const frame=field.querySelector('.fi');
+      const flag=field.querySelector('svg.tf-country-flag');
+      const sample=document.createElement('span');
+      sample.className='ds-icon-frame';
+      document.querySelector('.phone.tf-phone').appendChild(sample);
+      const expected=getComputedStyle(sample).backgroundColor;
+      sample.remove();
+      return {
+        frame:!!frame && frame.classList.contains('ds-icon-frame'),
+        size:frame && [getComputedStyle(frame).width,getComputedStyle(frame).height],
+        color:frame&&getComputedStyle(frame).backgroundColor,
+        expected,
+        flag:!!flag,
+        art:flag&&[getComputedStyle(flag).width,getComputedStyle(flag).height]
+      };
+    }""")
+    assert metrics["frame"] and metrics["size"] == ["32px","32px"], metrics
+    assert metrics["color"] == metrics["expected"], metrics
+    assert metrics["flag"] and metrics["art"] == ["20px","20px"], metrics
+
+
 async def assert_native_picker(page, country=False):
     """Verify the bank sheet matches the native USDT network picker markup/stack."""
     sheet=page.locator(".tf-picker-sheet")
@@ -127,10 +153,14 @@ async def assert_native_picker(page, country=False):
     assert geometry["oldCards"] == 0 and not geometry["checkGlyphs"], geometry
     assert abs(geometry["rowWidth"] - geometry["boxWidth"]) < 1, geometry
     assert not geometry["textFlags"], geometry
-    if country:
+    active=await page.evaluate("S.picker")
+    if country or active in ("inCurrency","outCurrency"):
         assert geometry["flags"] == geometry["rowCount"], geometry
         assert geometry["matchingFlags"] == geometry["rowCount"], geometry
-        assert await page.locator('[data-picker="country"] .tf-country-flag').count() == 1
+        flag_field="country" if country else active
+        assert await page.locator('[data-picker="'+flag_field+'"] .tf-country-flag').count() == 1
+        plates=await page.locator('.tf-picker-row .ri.ds-icon-frame').count()
+        assert plates==geometry["rowCount"], (plates,geometry)
     else:
         assert geometry["flags"] == 0, geometry
 
@@ -183,7 +213,15 @@ async def smoke(browser, origin):
         if rail == "SEPA":
             assert await page.locator('[data-picker="inCurrency"]').count() == 0, "SEPA EUR must be fixed"
             assert "EUR" in await page.locator(".tf-deposit-currency").inner_text()
-            await assert_currency_icon(page,".tf-deposit-currency","EUR")
+            await assert_picker_flag(page, ".tf-deposit-currency", "EUR")
+            # Fixed SEPA must show the exact EU flag from the shared picker,
+            # not the older contour euro icon; the EU artwork has 12 stars.
+            assert await page.locator(
+                ".tf-deposit-currency .tf-country-flag polygon"
+            ).count() == 12
+            assert await page.locator(
+                ".tf-deposit-currency svg.tf-currency-icon"
+            ).count() == 0
         else:
             await page.locator('[data-picker="inCurrency"]').click()
             sheet = page.locator(".tf-picker-sheet")
@@ -194,11 +232,25 @@ async def smoke(browser, origin):
             assert "USD" in await page.locator('[data-picker="inCurrency"]').inner_text()
             assert "DEMOUS00" in await page.locator(".tf-requisites").inner_text()
             # The selected USD currency glyph must use the same vector metric.
-            usd=page.locator('[data-picker="inCurrency"] svg.tf-currency-icon')
-            await expect(usd).to_have_attribute('data-currency','USD')
+            await assert_picker_flag(page,'[data-picker="inCurrency"]',"USD")
             await page.locator('[data-picker="inCurrency"]').click()
             await page.keyboard.press("Escape")
             await expect(page.locator(".tf-picker-sheet")).to_have_count(0)
+        # SEPA and SWIFT share one CTA label and the same copyAll handler.
+        copy_button=page.locator(".tf-foot .btn")
+        await expect(copy_button).to_have_text("Скопировать реквизиты")
+        await expect(copy_button).to_have_attribute("onclick", "copyAll()")
+        await page.evaluate("""() => {
+            window.__testCopiedRequisites = null;
+            window.copyText = value => { window.__testCopiedRequisites = value; };
+        }""")
+        await copy_button.click()
+        copied=await page.evaluate("window.__testCopiedRequisites")
+        expected_account="IBAN" if rail=="SEPA" else "Номер счёта"
+        assert copied and expected_account in copied and "DEMO-REF-000123" in copied, (rail,copied)
+        assert copied==await page.evaluate(
+            "() => getRequisites().map(([k,v]) => k+': '+v).join('\\n')"
+        ), "Copy CTA changed the payload: "+rail
         await page.close()
 
         page = await bank_page(browser, origin, "out", rail, "out-config")
@@ -212,7 +264,7 @@ async def smoke(browser, origin):
         if rail=="SEPA":
             await assert_currency_icon(page,".tf-fixed-currency","EUR")
         else:
-            await assert_currency_icon(page,'[data-picker="outCurrency"]',"EUR")
+            await assert_picker_flag(page,'[data-picker="outCurrency"]',"EUR")
         if rail == "SEPA":
             assert await page.locator('[data-picker="outCurrency"]').count() == 0, "SEPA EUR must be fixed"
         else:
@@ -221,7 +273,7 @@ async def smoke(browser, origin):
             await assert_native_picker(page)
             await page.locator('[data-picker-value="GBP"]').click()
             assert "GBP" in await page.locator('[data-picker="outCurrency"]').inner_text()
-            await assert_currency_icon(page,'[data-picker="outCurrency"]',"GBP")
+            await assert_picker_flag(page,'[data-picker="outCurrency"]',"GBP")
         await page.locator('[data-picker="country"]').click()
         await assert_native_picker(page, country=True)
         # Row must be clickable without force, with the dim BEHIND the sheet.
@@ -419,7 +471,7 @@ async def smoke(browser, origin):
         if mode=="country":
             assert await inner.locator('.tf-picker-row .tf-country-flag').count()>=4
         else:
-            assert await inner.locator('.tf-picker-row .tf-currency-icon').count()==3
+            assert await inner.locator('.tf-picker-row .tf-country-flag').count()==3
         z=await inner.locator('.tf-picker-layer').evaluate("""root => ({
           sheet:Number(getComputedStyle(root.querySelector('.tf-picker-sheet')).zIndex),
           dim:Number(getComputedStyle(root.querySelector('.tf-picker-dim')).zIndex)
@@ -458,8 +510,10 @@ async def smoke(browser, origin):
         assert await inner.locator(".tf-source .fl b").inner_text()=="Доступно 4 812.60 $"
         currency=(inner.locator(".tf-fixed-currency") if rail=="SEPA"
                   else inner.locator('[data-picker="outCurrency"]'))
-        await expect(currency.locator("svg.tf-currency-icon")).to_have_attribute("data-currency",code)
-        assert await inner.locator(".tf-currency-icon").count()>=1
+        if rail=="SEPA":
+            await expect(currency.locator("svg.tf-currency-icon")).to_have_attribute("data-currency",code)
+        else:
+            await expect(currency.locator("svg.tf-country-flag")).to_have_count(1)
         head=inner.locator(".phone.tf-phone:not(.is-home) > .head")
         padding=await head.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)")
         assert padding==14,"Catalog bank header inset: "+str(padding)
@@ -596,6 +650,50 @@ async def assert_bank_history_bridge(browser,origin):
     await page.close()
 
 
+async def assert_shared_group_caption_token(browser, origin):
+    """Wallet history dates and the SEPA/SWIFT group label use the same live token."""
+    for width, height in [(390, 844), (430, 932), (1440, 900)]:
+        for flow in ("in", "out"):
+            page = await browser.new_page(
+                viewport={"width": width, "height": height}, reduced_motion="reduce"
+            )
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            await page.goto(
+                origin + "/transfi-remittance/legacy.html?capture=1&embedded=1"
+                + "&flow=" + flow + "&screen=home&modal=" + flow
+            )
+            await expect(page.locator(".tf-source-home .d").first).to_have_text("Сегодня")
+            await expect(page.locator(".tf-source-home .d").last).to_have_text("Вчера")
+            await expect(page.locator("#methodLayer .tf-method-subtitle")).to_have_text(
+                "Международный банковский перевод"
+            )
+            values = await page.evaluate("""() => {
+                const homeDates=[...document.querySelectorAll('.tf-source-home .d')];
+                const caption=document.querySelector('#methodLayer .tf-method-subtitle');
+                const read=el=>{
+                    const x=getComputedStyle(el);
+                    return [x.fontSize,x.lineHeight,x.fontWeight,x.color];
+                };
+                const before=[...homeDates.map(read),read(caption)];
+                const html=document.documentElement;
+                html.style.setProperty('--ds-type-body-secondary',
+                    '600 18px/24px Inter, system-ui, sans-serif');
+                const after=[...homeDates.map(read),read(caption)];
+                html.style.removeProperty('--ds-type-body-secondary');
+                return {before,after};
+            }""")
+            before, after = values["before"], values["after"]
+            assert len(before)==3, (flow, width, values)
+            assert all(v == before[0] for v in before), (flow, width, values)
+            assert before[0][:3] == ["14px", "20px", "400"], (flow, width, values)
+            assert all(v[:3] == ["18px", "24px", "600"] for v in after), (
+                flow, width, "Caption is not truly bound to the token", values
+            )
+            assert not errors, (flow, width, errors)
+            await page.close()
+
+
 async def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT)))
     thread = Thread(target=server.serve_forever, daemon=True)
@@ -605,6 +703,7 @@ async def main():
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True, args=["--no-sandbox"])
             try:
+                await assert_shared_group_caption_token(browser, origin)
                 await smoke(browser, origin)
                 await assert_bank_review_and_status(browser,origin)
                 await assert_bank_history_bridge(browser,origin)

@@ -37,7 +37,7 @@ jobs:
           from playwright.sync_api import sync_playwright, expect
           with sync_playwright() as p:
               browser=p.chromium.launch()
-              for width in (390,430):
+              for width in (390,430,1440):
                   page=browser.new_page(viewport={"width":width,"height":932}, reduced_motion="reduce",device_scale_factor=1)
                   errors=[]
                   page.on("pageerror",lambda e:errors.append(str(e)))
@@ -49,6 +49,10 @@ jobs:
                   assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Missing knit overlay"
                   assert card.evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'"), "Overlay intercepts input"
                   assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'"), "Snow intercepts input"
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').backgroundSize==='192px 180px'"), "Incorrect repeat dimensions"
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').backgroundRepeat==='repeat'"), "Texture must repeat on both axes"
+                  assert card.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(204, 241, 74)'"), "Incorrect Christmas card color"
+                  assert page.locator('link[href*="design-system.css"]').count()==1, "Experimental stylesheet missing"
                   assert not errors, errors
                   page.screenshot(path=f"screenshots/christmas-{width}.png")
                   page.locator("#christmas-home-decor").evaluate("(e)=>e.remove()")
@@ -71,7 +75,7 @@ jobs:
           for dir in assets brand components css sheet showcase tokens transfi-remittance ui-kit; do
             if [ -d "$dir" ]; then
               mkdir -p "$PREVIEW/$dir"
-              rsync -a --delete "$dir/" "$PREVIEW/$dir/"
+              rsync -a --checksum --delete "$dir/" "$PREVIEW/$dir/"
             fi
           done
           if [ -f manifest.json ]; then cp manifest.json "$PREVIEW/manifest.json"; fi

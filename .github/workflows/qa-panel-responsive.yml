@@ -1,8 +1,8 @@
-name: QA panel responsive Playwright
+name: Design-system QA panel responsive Playwright
 
 on:
   push:
-    branches: [work/prototype]
+    branches: [work/design-system]
     paths:
       - 'transfi-remittance/transfi-qa-panel.js'
       - 'transfi-remittance/index.html'

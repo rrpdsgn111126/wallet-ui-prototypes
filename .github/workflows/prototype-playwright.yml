@@ -2,7 +2,7 @@ name: Prototype Playwright Regression
 
 on:
   push:
-    branches: [main, work/prototype]
+    branches: [main]
     paths:
       - 'transfi-remittance/**'
       - 'css/transfi-bank-altvu.css'
