@@ -55,6 +55,26 @@ jobs:
                   assert page.locator('link[href*="design-system.css"]').count()==1, "Experimental stylesheet missing"
                   assert not errors, errors
                   page.screenshot(path=f"screenshots/christmas-{width}.png")
+                  picker=page.locator("#christmas-variant-picker")
+                  expect(picker).to_be_visible()
+                  assert picker.evaluate("(e)=>!e.closest('.phone')"), "Picker must be outside the prototype"
+                  before=card.evaluate("(e)=>({text:e.innerText,background:getComputedStyle(e).backgroundColor})")
+                  picker.locator('[data-christmas-variant="scene"]').click()
+                  expect(picker.locator('[data-christmas-variant="scene"]')).to_have_attribute("aria-pressed","true")
+                  assert page.evaluate("document.documentElement.dataset.christmasHome==='scene'")
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/webp')"), "Missing 3D scene"
+                  assert card.evaluate("""async (e)=>{const url=getComputedStyle(e,'::before').backgroundImage.slice(5,-2);const img=new Image();img.src=url;try{await img.decode();return img.naturalWidth>0}catch{return false}}"""), "3D asset is not decodable"
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'")
+                  assert card.evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').bottom)>=e.clientHeight*.27"), "3D art enters Visa region"
+                  assert card.evaluate("(e)=>({text:e.innerText,background:getComputedStyle(e).backgroundColor})")==before, "Native card content or color changed"
+                  assert page.locator("#v-home .cardrow").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage.includes('data:image/svg+xml')"), "Missing 3D snow cap"
+                  assert page.locator("#v-home .cardrow").evaluate("(e)=>getComputedStyle(e,'::after').pointerEvents==='none'")
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').content==='none'"), "Old background pattern remains"
+                  assert not errors, errors
+                  page.screenshot(path=f"screenshots/christmas-scene-{width}.png")
+                  picker.locator('[data-christmas-variant="pattern"]').click()
+                  expect(picker.locator('[data-christmas-variant="pattern"]')).to_have_attribute("aria-pressed","true")
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Pattern did not restore"
                   page.locator("#christmas-home-decor").evaluate("(e)=>e.remove()")
                   page.screenshot(path=f"screenshots/original-{width}.png")
                   page.close()
