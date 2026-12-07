@@ -2,10 +2,8 @@
 <html lang="ru">
 <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>Международные переводы · alt.vu · source components</title>
-<link rel="stylesheet" href="../css/alt-vu-wallet.css">
-<script src="../showcase/overlay-scroll.js" defer></script>
-<script src="./field-clear.js" defer></script>
-<link rel="stylesheet" href="./bank-prototype-base.css"><link rel="stylesheet" href="../css/transfi-bank-altvu.css?v=usdt-amount-canonical-20261114-b"><link rel="stylesheet" href="../css/overlay-scroll.css?v=profile-scroll-20261120"></head>
+<link rel="stylesheet" href="../../design-system/css/alt-vu-wallet.css">
+<link rel="stylesheet" href="../../design-system/transfi-remittance/bank-prototype-base.css"><link rel="stylesheet" href="../../design-system/css/transfi-bank-altvu.css"><link rel="stylesheet" href="./withdraw-route-experiment.css"><link rel="stylesheet" href="../../design-system/transfi-remittance/route-card.css"><script src="../../design-system/transfi-remittance/field-clear.js" defer></script></head>
 <body>
 <header class="top"><div class="brand">alt.vu <span>/ Международные переводы · прототип</span></div><span class="chip">v8 · компоненты приложения</span></header>
 <div class="proto-shell">
@@ -25,13 +23,24 @@
 <div class="sideLabel">Правила UX</div><ul id="metaRules"></ul><div class="divider"></div>
 <div class="sideLabel">Демо-состояния</div><div class="simBtns" id="simList"></div></aside>
 </div><div class="alert" id="toast" role="status" aria-live="polite"></div>
-<script src="./bank-selector-flags.js"></script>
-<script src="./bank-ui-components.js"></script>
+<script src="../../design-system/transfi-remittance/bank-selector-flags.js"></script>
+<script src="../../design-system/transfi-remittance/bank-ui-components.js"></script>
+<script src="../../design-system/transfi-remittance/route-card.js"></script>
+<script src="./swipe-confirm.js"></script>
 <script>
 const COUNTRY={DE:'Германия',FR:'Франция',NL:'Нидерланды',GB:'Великобритания',US:'США',ES:'Испания'};
 const SEPA_COUNTRIES=['DE','FR','NL','ES'];
 const CURRENCY=['EUR','USD','GBP'];
-const S={flow:'in',screen:'in-details',inCurrency:'EUR',inRail:'SEPA',outCurrency:'EUR',sourceCurrency:'USD',outRail:'SEPA',country:'DE',amount:'',recipientName:'',bankDemoId:'',iban:'',account:'',bic:'',bank:'',routing:'',bankAddress:'',recipientAddress:'',intermediary:'',purpose:'personal',purposeOther:'',note:'',showError:false};
+const S={flow:'in',screen:'in-details',inCurrency:'EUR',inRail:'SEPA',outCurrency:'EUR',sourceCurrency:'USD',outRail:'SEPA',country:'',amount:'',recipientName:'',bankDemoId:'',iban:'',account:'',bic:'',bank:'',routing:'',bankAddress:'',recipientAddress:'',intermediary:'',purpose:'personal',purposeOther:'',note:'',showError:false};
+// Experimental-only presentation of purpose options: retain the shared picker,
+// but remove decorative row icons without changing country/currency selectors.
+const expRenderPickerBase=uxRenderPicker;
+uxRenderPicker=function(...args){
+  expRenderPickerBase(...args);
+  if(S.picker==='purpose'){
+    document.querySelectorAll('#pickerLayer .tf-picker-row .ri').forEach(icon=>icon.remove());
+  }
+};
 const SCREENS={in:[['in-details','Реквизиты'],['in-pending','Поступление ожидается'],['in-success','Зачислено'],['in-held','На проверке']],out:[['out-config','Параметры перевода'],['out-recipient','Реквизиты получателя'],['out-review','Подтверждение'],['out-progress','Обрабатывается'],['out-success','Доставлен'],['out-failed','Ошибка'],['out-held','На проверке'],['out-unavailable','Недоступное направление']]};
 const META={
 'in-details':{title:'Один экран: валюта → метод → реквизиты',desc:'Без хлебных крошек, подзаголовка и повторяющегося названия внутри блока. Реквизиты меняются сразу под переключателями.',apis:['GET /v3/config/payment-methods/iban','POST /v3/iban','GET /v3/iban (список счетов)'],rules:['Реквизиты выводятся из ответа сервера, а не генерируются клиентом.','SEPA показан только для EUR; входящий SWIFT — демонстрационная гипотеза до подтверждения MID.','Если реквизиты не выданы, показывать состояние недоступности, а не фальшивые реквизиты.']},
@@ -40,7 +49,7 @@ const META={
 'in-held':{title:'Проверка входящего',desc:'Платёж найден, но ещё не доступен для использования.',apis:['Order matching / compliance','GET /v3/iban/balance'],rules:['Не приравнивать обнаруженный депозит к доступным средствам.']},
 'out-config':{title:'Параметры вывода',desc:'На первом шаге сумма и валюты + компактный переключатель SEPA/SWIFT на одном экране.',apis:['GET /v3/config/supported-currencies','GET /v3/config/payment-methods?direction=withdraw','GET /v3/exchange-rates'],rules:['SEPA доступен в демо только при EUR и стране из SEPA-списка.','В боевой версии определять доступность по MID и возвращённым paymentCode.','Курсы и комиссии здесь условные.']},
 'out-recipient':{title:'Форма реквизитов физического лица',desc:'Нет переключателя «физлицо / компания» и нет корпоративных полей. Назначение перенесено сюда, чтобы не добавлять отдельный шаг.',apis:['POST /v3/recipients/mandatory-fields','POST /v3/recipients/individual','POST /v3/orders (purposeCode)'],rules:['Обязательные поля зависят от страны, валюты и платёжного метода.','Расширенные SWIFT-поля показаны как условные.','Имена и реквизиты сохраняются при возврате на предыдущий шаг.']},
-'out-review':{title:'Проверка перед отправкой',desc:'Метод → ФИО → Страна → Счёт → Назначение → Расчёт. Подтверждение производится кнопкой, без чекбокса.',apis:['GET /v3/exchange-rates','POST /v3/orders'],rules:['Перед реальным созданием заказа обновить quote.','Повторное нажатие не должно создавать второй перевод.']},
+'out-review':{title:'Проверка перед отправкой',desc:'Метод → ФИО → Страна → Счёт → Назначение → Расчёт. Подтверждение производится свайпом, без чекбокса.',apis:['GET /v3/exchange-rates','POST /v3/orders'],rules:['Перед реальным созданием заказа обновить quote.','Повторное нажатие не должно создавать второй перевод.']},
 'out-progress':{title:'Статус исходящего перевода',desc:'Запрос на перевод принят, но ещё не завершён.',apis:['POST /v3/orders','Webhook / Order status'],rules:['Ответ «заказ создан» не равен «деньги доставлены».','Повторять платеж до терминального статуса нельзя.']},
 'out-success':{title:'Деньги получены банком',desc:'Финальное состояние, показываемое только после подтверждённого статуса провайдера.',apis:['fund_settled'],rules:['Квитанция и фактическая сумма поступают с бэкенда.']},
 'out-failed':{title:'Неуспешный перевод',desc:'Показывать причину, если она доступна, и возможность изменить реквизиты.',apis:['fund_failed'],rules:['Повтор — новая операция с новым partnerId.']},
@@ -92,13 +101,14 @@ function quote(){const amt=numAmount();const valid=Number.isFinite(amt)&&amt>0;c
 
 function validConfig(){
  const q=quote();
- return q.valid&&q.amt>q.fee&&q.amt+q.fee<=4812.60;
+ return Boolean(COUNTRY[S.country])&&q.valid&&q.amt>q.fee&&q.amt+q.fee<=4812.60;
 }
 function uxConfigValidation(){
  const q=quote();
  if(!q.valid)return {message:'Укажите сумму перевода',field:'tf-out-amount'};
  if(q.amt<=q.fee)return {message:'Сумма перевода должна быть больше комиссии',field:'tf-out-amount'};
  if(q.amt+q.fee>4812.60)return {message:'Недостаточно средств с учётом комиссии',field:'tf-out-amount'};
+ if(!COUNTRY[S.country])return {message:'Выберите страну',field:'tf-bank-country'};
  return null;
 }
 function uxRecipientValidation(){
@@ -190,7 +200,7 @@ case'out-config':p=`
 ${uxAmountField()}
 <div class="box tf-quote" id="quoteBlock">${qSummary()}</div>`;
 f=primary('Продолжить','checkConfig()',!validConfig());break;
-case'out-recipient':p=`${field('Имя и фамилия получателя','recipientName','Имя и фамилия получателя')}
+case'out-recipient':p=`${field('Имя и фамилия получателя','recipientName','Например, Alexander Müller')}
 ${S.outRail==='SEPA'?field('IBAN получателя','iban','DE00 0000 0000 0000 0000 00'):
 `${field('Номер счёта / IBAN','account','Номер счёта')}${field('SWIFT / BIC','bic','XXXXXXXXXXX')}${field('Наименование банка','bank','Банк получателя')}`}
 ${selectField('Назначение перевода','purpose',[['personal','Перевод собственных средств'],['family','Перевод родственникам'],['education','Обучение'],['other','Другое']])}
@@ -225,7 +235,81 @@ case'out-unavailable':p=`<div class="tf-hero">${tfStatusMark('failed')}${title('
 return {p,f,head};}
 
 
-function renderQuote(){const t=$('quoteBlock');if(t)t.innerHTML=qSummary(false)}
+function uxBankConfigSummary(){
+  const q=quote();
+  return '<div class="row tf-bank-total-row"><div class="rt">К списанию <span class="tf-bank-fee">(комиссия '+esc(uxBankGroupAmount(q.fee.toFixed(2))+' $')+')</span></div>'+
+    '<div class="rv">'+esc(uxBankGroupAmount(q.total.toFixed(2))+' $')+'</div></div>';
+}
+function uxBankMaxCents(){
+  return Math.max(0,Math.min(999999999,Math.floor((4812.60-quote().fee)*100)));
+}
+function uxBankCleanAmount(raw){
+  const s=String(raw||'').replace(/[\s\u00a0\u202f]/g,'').replace(/,/g,'.').replace(/[^\d.]/g,'');
+  const dot=s.indexOf('.');
+  let whole=(dot<0?s:s.slice(0,dot)).replace(/^0+(?=\d)/,'').slice(0,7);
+  const fraction=dot<0?'':s.slice(dot+1).replace(/\D/g,'').slice(0,2);
+  if(dot>=0&&!whole)whole='0';
+  return whole+(dot<0?'':'.'+fraction);
+}
+function uxBankGroupAmount(value){
+  const s=String(value||'');
+  const dot=s.indexOf('.');
+  const whole=(dot<0?s:s.slice(0,dot)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return whole+(dot<0?'':s.slice(dot));
+}
+function uxBankAmountInput(input){
+  const raw=input.value,caret=input.selectionStart==null?raw.length:input.selectionStart;
+  const cleaned=uxBankCleanAmount(raw);
+  const shown=uxBankGroupAmount(cleaned);
+  const offset=Math.min(shown.length,uxBankGroupAmount(uxBankCleanAmount(raw.slice(0,caret))).length);
+  input.value=shown;
+  input.setSelectionRange(offset,offset);
+  S.amount=cleaned;
+  renderQuote();
+  uxUpdateFlowCTA();
+}
+function uxBankAmountBeforeInput(e,input){
+  if(input.selectionStart!==input.selectionEnd)return;
+  const caret=input.selectionStart,raw=input.value;
+  if(e.inputType==='deleteContentBackward'&&caret>1&&raw[caret-1]===' '){
+    e.preventDefault();
+    const cut=caret-2;
+    input.value=raw.slice(0,cut)+raw.slice(caret);
+    input.setSelectionRange(cut,cut);
+    uxBankAmountInput(input);
+  }else if(e.inputType==='deleteContentForward'&&raw[caret]===' '&&caret+1<raw.length){
+    e.preventDefault();
+    input.value=raw.slice(0,caret)+raw.slice(caret+2);
+    input.setSelectionRange(caret,caret);
+    uxBankAmountInput(input);
+  }
+}
+function uxBankUseAll(){
+  const input=$('tf-out-amount'),cents=uxBankMaxCents();
+  if(!input||!cents)return;
+  S.amount=(cents/100).toFixed(2);
+  input.value=uxBankGroupAmount(S.amount);
+  input.focus({preventScroll:true});
+  input.setSelectionRange(input.value.length,input.value.length);
+  renderQuote();
+  uxUpdateFlowCTA();
+}
+function renderQuote(){
+  const t=$('quoteBlock');
+  if(t)t.innerHTML=uxBankConfigSummary();
+  const q=quote();
+  const rate=$('tf-bank-rate');
+  if(rate)rate.textContent='1 $ ≈ '+q.fx.toFixed(4)+' '+S.outCurrency;
+  const receive=$('tf-bank-receive');
+  if(receive){
+    receive.textContent=uxBankGroupAmount(q.valid?q.receive.toFixed(2):'0.00');
+    receive.classList.toggle('tf-bank-placeholder',!q.valid);
+  }
+  const maxValue=$('tf-bank-max-value');
+  if(maxValue)maxValue.textContent=uxBankGroupAmount((uxBankMaxCents()/100).toFixed(2))+' $';
+  const max=$('tf-bank-use-all');
+  if(max)max.disabled=uxBankMaxCents()===0;
+}
 function uxSetAmount(value){S.amount=String(value).replace(/[^0-9.,]/g,'').replace(',','.');renderQuote();uxUpdateFlowCTA()}
 function uxMaxAmount(){
  const q=quote(),max=Math.max(0,Math.floor((4812.60-q.fee)*100)/100);
@@ -256,10 +340,8 @@ function uxSelectMethod(rail) {
     S.amount='';
     S.bankDemoId='';
     S.sourceCurrency='USD';
-    if(rail==='SEPA'){
-      S.outCurrency='EUR';
-      if(!SEPA_COUNTRIES.includes(S.country))S.country='DE';
-    }
+    S.country='';
+    if(rail==='SEPA')S.outCurrency='EUR';
     go('out-config');
   }
 }
@@ -314,7 +396,60 @@ function uxSetOutCountry(country){
   S.country=country;render();
 }
 
+
+/* Experiment uses the same source/recipient composition as USDT; country
+   selection is still the native bank bottom sheet with vector country flags. */
+/* Same From/To component as USDT/USDC/ALT.VU; only destination data
+   and picker behavior differ. The bank variant is a catalog-only mock. */
+function uxBankRouteCard(){
+  if(!window.AltvuRouteCard)throw new Error('Shared route-card renderer is missing');
+  const hasCountry=Boolean(COUNTRY[S.country]);
+  const country=hasCountry?COUNTRY[S.country]:'Выберите страну';
+  const bankSpecimen=S.componentRouteKind==='bank';
+  const destination=bankSpecimen
+    ? {
+        iconHtml:tfIconFor('bank'),
+        label:'Куда → Банк',
+        contentHtml:'<b>Банк-партнёр</b>'
+      }
+    : {
+        iconHtml:hasCountry?uxFlagPlate(S.country):tfIconFor('country'),
+        label:'Куда → Страна',
+        contentHtml:'<b'+(hasCountry?'':' class="tf-bank-country-placeholder"')+'>'+esc(country)+'</b>',
+        id:'tf-bank-country',
+        picker:'country',
+        ariaLabel:'Страна получателя: '+country
+      };
+  return window.AltvuRouteCard.render({
+    variant:bankSpecimen?'bank':'country',
+    source:{
+      framedIcon:true,
+      iconHtml:'<img src="../assets/img-27f3d8cf.png" width="20" height="20" alt="" style="border-radius:999px">',
+      label:'Откуда → ALT.VU',
+      contentHtml:'<b>4 812.60 $</b>'
+    },
+    destination:destination
+  });
+}
+function uxBankAmountCard(){
+  const q=quote();
+  const currency=S.outRail==='SWIFT'
+    ?'<button type="button" class="mx tf-bank-currency-switch" data-picker="outCurrency" aria-haspopup="dialog" aria-label="Валюта получения: '+esc(S.outCurrency)+'">'+esc(S.outCurrency)+'</button>'
+    :'<span class="u">'+esc(S.outCurrency)+'</span>';
+  return '<div class="sbp-cv tf-bank-sbp" id="tf-bank-sbp">'+
+    '<div class="h"><div class="t"><label for="tf-out-amount">Заплатить</label>'+
+      '<input id="tf-out-amount" class="wd-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Заплатить, USD" value="'+esc(uxBankGroupAmount(S.amount))+'" oninput="uxBankAmountInput(this)" onbeforeinput="uxBankAmountBeforeInput(event,this)"></div>'+
+      '<span class="u">$</span></div>'+
+    '<div class="mid"><div class="sbp-rate" id="tf-bank-rate">1 $ ≈ '+q.fx.toFixed(4)+' '+esc(S.outCurrency)+'</div></div>'+
+    '<div class="h"><div class="t"><span class="tf-bank-receive-label">Зачислим</span>'+
+      '<strong id="tf-bank-receive" class="'+(q.valid?'':'tf-bank-placeholder')+'">'+uxBankGroupAmount(q.valid?q.receive.toFixed(2):'0.00')+'</strong></div>'+
+      currency+'</div>'+
+    '<div class="tf-bank-use-all-wrap"><button type="button" class="tf-bank-use-all" id="tf-bank-use-all" onclick="uxBankUseAll()">Использовать всё: <span id="tf-bank-max-value">'+uxBankGroupAmount((uxBankMaxCents()/100).toFixed(2))+' $</span></button></div>'+
+  '</div>';
+}
 function uxRenderScreen(){
+  if(S.componentAmountConversion)return {head:'',p:uxBankAmountCard(),f:''};
+  if(S.componentRouteKind)return {head:'',p:uxBankRouteCard(),f:''};
   // Design-system specimen: render ONLY the real selector field. Its picker
   // reuses uxPickerField/uxRenderPicker/uxChoosePicker without a second copy.
   if(S.componentPickerKey)return {
@@ -392,12 +527,10 @@ function uxRenderScreen(){
     const q=quote();
     return{
       head:'Вывод '+S.outRail,
-      p:`${uxSourceAccountField()}
-      ${uxPickerField('Страна получателя','country','country')}
-      ${uxAmountField()}
-      ${S.outRail==='SEPA'?uxFixedCurrencyField('Валюта получения','EUR'):uxPickerField('Валюта получения','outCurrency','currency')}
-      <div class="box tf-quote" id="quoteBlock">${qSummary(false)}</div>`,
-      f:primary('Продолжить','checkConfig()',!validConfig())
+      p:`${uxBankRouteCard()}
+      ${uxBankAmountCard()}`,
+      f:`<div class="box tf-quote tf-bank-config-quote" id="quoteBlock">${uxBankConfigSummary()}</div>
+      ${primary('Реквизиты получателя','checkConfig()',!validConfig())}`
     };
   }
   const old=_tfBaseRenderScreen();
@@ -447,8 +580,8 @@ function uxPickerOptions(key){
   ];
   return [];
 }
-// The same canonical SVG flag renderer is loaded by this UI Kit specimen
-// and by the experiment; no independent flag/currency mapping lives here.
+// Currency and country flags are the SAME SVG implementation as the
+// canonical selector in /preview/design-system/; only the experiment layout differs.
 
 
 
@@ -508,7 +641,18 @@ setIncomingCurrency=uxSetIncomingCurrency;
 setOutCurrency=uxSetOutCurrency;
 setOutCountry=uxSetOutCountry;
 renderScreen=uxRenderScreen;
-render=uxRender;
+render=function(){
+  uxRender();
+  if(S.screen==='out-review'){
+    const button=$('footer').querySelector('button.btn');
+    if(button){
+      button.removeAttribute('onclick');
+      window.AltvuSwipeConfirm.mount(button,()=>{
+        if(S.screen==='out-review')checkReview();
+      });
+    }
+  }
+};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.picker)uxClosePicker();else if(S.modal)uxCloseMethods()}});
 
 // Deterministic screenshot routes for Playwright: ?capture=1&flow=out&screen=out-config&rail=SEPA
@@ -520,7 +664,7 @@ if(queryFlow==='in'||queryFlow==='out')S.flow=queryFlow;
 const queryRail=tfQuery.get('rail');
 if(queryRail==='SEPA'||queryRail==='SWIFT'){
   if(S.flow==='in'){S.inRail=queryRail;if(queryRail==='SEPA')S.inCurrency='EUR'}
-  else {S.outRail=queryRail;if(queryRail==='SEPA'){S.outCurrency='EUR';S.country='DE'}}
+  else {S.outRail=queryRail;if(queryRail==='SEPA')S.outCurrency='EUR'}
 }
 S.cardMode=tfQuery.get('card')==='ghost'?'ghost':'issued';
 S.profileTab='data';
@@ -535,6 +679,36 @@ if(tfQuery.get('capture')==='1'&&tfQuery.get('sample')==='1'&&S.flow==='out'){
 const queryScreen=tfQuery.get('screen');
 if(queryScreen==='home'||SCREENS[S.flow].some(([screen])=>screen===queryScreen))S.screen=queryScreen;
 if(S.screen==='home'&&(tfQuery.get('modal')==='in'||tfQuery.get('modal')==='out'))S.modal=tfQuery.get('modal');
+// UI Kit: crop the actual current SEPA/SWIFT route card. Only the bank
+// destination is a visual mock; selecting a bank is not a live route step.
+if(tfQuery.get('component')==='route-card'){
+  const kind=tfQuery.get('kind');
+  if(kind==='country'||kind==='bank'){
+    S.flow='out';
+    S.screen='out-config';
+    S.outRail=queryRail==='SEPA'?'SEPA':'SWIFT';
+    S.modal=null;
+    S.componentRouteKind=kind;
+    // The isolated specimen sets flow=out after general query parsing;
+    // apply its explicit rail here so SWIFT supports non-SEPA country flags.
+    if(queryRail==='SEPA'||queryRail==='SWIFT'){
+      S.outRail=queryRail;
+      if(queryRail==='SEPA')S.outCurrency='EUR';
+    }
+    const selectedCountry=tfQuery.get('country');
+    if(COUNTRY[selectedCountry]&&(S.outRail!=='SEPA'||SEPA_COUNTRIES.includes(selectedCountry))){
+      S.country=selectedCountry;
+    }
+    document.documentElement.classList.add('tf-capture','tf-embedded','tf-route-specimen');
+  }
+}
+// Live specimen of the existing two-value amount and FX conversion card.
+if(tfQuery.get('component')==='amount-conversion'){
+  S.flow='out';S.screen='out-config';S.outRail='SWIFT';
+  S.outCurrency='EUR';S.amount=tfQuery.get('filled')==='1'?'250.00':'';
+  S.componentAmountConversion=true;S.modal=null;
+  document.documentElement.classList.add('tf-capture','tf-embedded','tf-route-specimen','tf-conversion-specimen');
+}
 // Provider-independent canonical picker specimen. The internal SWIFT rail
 // merely supplies the full demo currency/country options; it is never shown.
 // A picker is a reusable field, not a complete bank transfer screen.
@@ -590,4 +764,5 @@ if(tfQuery.get('capture')==='1'&&tfQuery.get('embedded')==='1'&&
   }
 }
 </script>
+<script src="./navigation-loader.js"></script>
 </body></html>
