@@ -61,11 +61,15 @@ jobs:
                   assert page.locator('#exp-canonical-design-system').evaluate("(e)=>!!e.sheet"), "Missing canonical experimental stylesheet"
                   assert page.locator('link[data-exp-route-css]').evaluate("(e)=>!!e.sheet"), "Missing experiment stylesheet"
                   assert card.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('linear-gradient')&&!getComputedStyle(e).backgroundImage.includes('img-')"), "Pattern variant still has baked A"
-                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Missing transparent ornament"
-                  assert page.locator("#v-home > .hdr").evaluate("(e)=>!getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Background ornament remains"
-                  assert page.locator("#v-home .cardrow").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage.includes('data:image/svg+xml')"), "Missing snow cap"
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('christmas-pattern-original.webp')"), "Missing transparent ornament"
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>!getComputedStyle(e,'::before').backgroundImage.includes('christmas-pattern-original.webp')"), "Background ornament remains"
+                  assert page.locator("#v-home .cardrow").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage.includes('christmas-snow-original.webp')"), "Missing snow cap"
                   assert card.evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'")
                   assert page.locator("#v-home .cardrow").evaluate("(e)=>getComputedStyle(e,'::after').pointerEvents==='none'")
+                  for layer, pseudo, dims in [(card,"::before",[1585,992]),(page.locator("#v-home .cardrow").first,"::after",[2048,682])]:
+                      assert layer.evaluate("""async (e,p)=>{const url=getComputedStyle(e,p).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]}""",pseudo)==dims, "Original WebP dimensions do not match"
+                      assert layer.evaluate("(e,p)=>getComputedStyle(e,p).backgroundSize==='contain'&&getComputedStyle(e,p).backgroundRepeat==='no-repeat'",pseudo), "Asset is stretched or repeated"
+                  assert page.locator("#v-home .cardrow").evaluate("(e)=>Math.abs(parseFloat(getComputedStyle(e,'::after').width)/parseFloat(getComputedStyle(e,'::after').height)-2048/682)<.05"), "Snow aspect ratio changed"
                   original=card.inner_text()
                   page.screenshot(path=f"screenshots/christmas-pattern-{width}.png")
                   picker.locator('[data-christmas-variant="scene"]').click()
@@ -91,7 +95,7 @@ jobs:
                   page.screenshot(path=f"screenshots/christmas-classic-{width}.png")
                   picker.locator('[data-christmas-variant="pattern"]').click()
                   expect(picker.locator('[data-christmas-variant="pattern"]')).to_have_attribute("aria-pressed","true")
-                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')")
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('christmas-pattern-original.webp')")
                   assert not errors, errors
                   page.close()
               browser.close()
