@@ -1,0 +1,90 @@
+name: Validate and publish isolated Christmas preview
+
+on:
+  push:
+    branches: [work/christmas]
+    paths:
+      - 'transfi-remittance/**'
+      - 'assets/**'
+      - '.github/workflows/publish-christmas-preview.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: christmas-static-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/work/christmas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate the original home screen at mobile widths
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8000 > /tmp/christmas-server.log 2>&1 &
+          mkdir -p screenshots
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for width in (390,430):
+                  page=browser.new_page(viewport={"width":width,"height":932}, reduced_motion="reduce",device_scale_factor=1)
+                  errors=[]
+                  page.on("pageerror",lambda e:errors.append(str(e)))
+                  page.goto("http://127.0.0.1:8000/transfi-remittance/",wait_until="load")
+                  expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+                  card=page.locator("#v-home .card:not(.ghost)").first
+                  expect(card).to_be_visible(timeout=30000)
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Missing snow overlay"
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Missing knit overlay"
+                  assert card.evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'"), "Overlay intercepts input"
+                  assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents==='none'"), "Snow intercepts input"
+                  assert not errors, errors
+                  page.screenshot(path=f"screenshots/christmas-{width}.png")
+                  page.locator("#christmas-home-decor").evaluate("(e)=>e.remove()")
+                  page.screenshot(path=f"screenshots/original-{width}.png")
+                  page.close()
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: christmas-home-screenshots
+          path: screenshots/
+      - name: Publish static preview without merging source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/christmas-main" origin/main
+          PREVIEW="$RUNNER_TEMP/christmas-main/preview/christmas"
+          mkdir -p "$PREVIEW"
+          for dir in assets brand components css sheet showcase tokens transfi-remittance ui-kit; do
+            if [ -d "$dir" ]; then
+              mkdir -p "$PREVIEW/$dir"
+              rsync -a --delete "$dir/" "$PREVIEW/$dir/"
+            fi
+          done
+          if [ -f manifest.json ]; then cp manifest.json "$PREVIEW/manifest.json"; fi
+          cd "$RUNNER_TEMP/christmas-main"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preview/christmas
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "deploy(preview): isolated Christmas home"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
