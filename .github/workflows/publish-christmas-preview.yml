@@ -89,14 +89,12 @@ jobs:
                   expect(picker.locator('[data-christmas-variant="classic"]')).to_have_attribute("aria-pressed","true")
                   assert card.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('img-abc1d402.png')"), "Original gradient card missing"
                   row=page.locator("#v-home .cardrow").first
-                  for layer in (card,row):
-                      pseudo="::before" if layer==card else "::after"
-                      assert layer.evaluate("(e,p)=>getComputedStyle(e,p).backgroundImage.includes('data:image/png;base64,')",pseudo), "Uploaded PNG missing"
-                      assert layer.evaluate("""async (e,p)=>{const url=getComputedStyle(e,p).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0}""",pseudo), "PNG did not decode"
+                  for layer,pseudo,source,dims in [(card,"::before","data:image/png;base64,",[100,128]),(row,"::after","christmas-snow-original.webp",[2048,682])]:
+                      assert layer.evaluate("(e,a)=>getComputedStyle(e,a[0]).backgroundImage.includes(a[1])",[pseudo,source]), "Incorrect uploaded asset"
+                      assert layer.evaluate("""async (e,p)=>{const url=getComputedStyle(e,p).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]}""",pseudo)==dims, "Asset dimensions differ"
                       assert layer.evaluate("(e,p)=>getComputedStyle(e,p).pointerEvents==='none'",pseudo)
-                  assert card.evaluate("""(e)=>{const p=getComputedStyle(e,'::before');return p.content!=='none'&&p.content!=='normal'&&p.position==='absolute'&&p.display!=='none'&&parseFloat(p.width)>60&&parseFloat(p.height)>100&&parseFloat(p.bottom)===0}"""), "Tree must actually render and be anchored at card bottom"
-                  assert row.evaluate("""(e)=>{const p=getComputedStyle(e,'::after');return p.content!=='none'&&parseFloat(p.height)>50&&Math.abs(parseFloat(p.width)/parseFloat(p.height)-280/54)<.3}"""), "Snow must preserve its image aspect ratio"
-                  assert row.evaluate("(e)=>parseFloat(getComputedStyle(e,'::after').top)<0&&getComputedStyle(e).overflow==='visible'"), "Snow must extend above upper card edge"
+                  assert card.evaluate("""(e)=>{const p=getComputedStyle(e,'::before'),w=e.clientWidth;return p.content!=='none'&&p.position==='absolute'&&p.display!=='none'&&parseFloat(p.width)>=w*.40&&parseFloat(p.right)<=w*.07&&parseFloat(p.bottom)===0}"""), "Tree must be larger and anchored at lower right"
+                  assert row.evaluate("""(e)=>{const p=getComputedStyle(e,'::after');return p.content!=='none'&&Math.abs(parseFloat(p.width)/parseFloat(p.height)-2048/682)<.1&&p.backgroundSize==='contain'&&new DOMMatrix(p.transform).m42<0&&getComputedStyle(e).overflow==='visible'}"""), "Original snow must preserve proportions and extend above card"
                   assert card.inner_text()==original
                   page.screenshot(path=f"screenshots/christmas-classic-{width}.png")
                   picker.locator('[data-christmas-variant="pattern"]').click()
