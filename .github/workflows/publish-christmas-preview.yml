@@ -72,6 +72,18 @@ jobs:
                   assert page.locator("#v-home > .hdr").evaluate("(e)=>getComputedStyle(e,'::before').content==='none'"), "Old background pattern remains"
                   assert not errors, errors
                   page.screenshot(path=f"screenshots/christmas-scene-{width}.png")
+                  picker.locator('[data-christmas-variant="classic"]').click()
+                  expect(picker.locator('[data-christmas-variant="classic"]')).to_have_attribute("aria-pressed","true")
+                  page.wait_for_function("document.documentElement.dataset.christmasClassicReady==='true'")
+                  assert page.evaluate("document.documentElement.dataset.christmasHome==='classic'")
+                  assert card.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('img-abc1d402.png') && getComputedStyle(e).backgroundImage.includes('linear-gradient')"), "Native card face missing"
+                  for pseudo in ("::before","::after"):
+                      assert card.evaluate("(e,p)=>getComputedStyle(e,p).backgroundImage.includes('data:image/png;base64,')",pseudo), "Missing PNG layer"
+                      assert card.evaluate("(e,p)=>getComputedStyle(e,p).pointerEvents==='none'",pseudo)
+                  assert card.evaluate("(e)=>e.innerText")==before["text"], "Card contents changed"
+                  assert card.evaluate("""(e)=>{const a=e.getBoundingClientRect(),b=e.querySelector('.cbal').getBoundingClientRect();return Math.abs((b.top+b.bottom)/2-(a.top+a.height*.823))<=10}"""), "Balance is not aligned to Visa"
+                  assert not errors, errors
+                  page.screenshot(path=f"screenshots/christmas-classic-{width}.png")
                   picker.locator('[data-christmas-variant="pattern"]').click()
                   expect(picker.locator('[data-christmas-variant="pattern"]')).to_have_attribute("aria-pressed","true")
                   assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')"), "Pattern did not restore"
