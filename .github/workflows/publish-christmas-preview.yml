@@ -84,7 +84,8 @@ jobs:
                       assert layer.evaluate("(e,p)=>getComputedStyle(e,p).backgroundImage.includes('data:image/png;base64,')",pseudo), "Uploaded PNG missing"
                       assert layer.evaluate("""async (e,p)=>{const url=getComputedStyle(e,p).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0}""",pseudo), "PNG did not decode"
                       assert layer.evaluate("(e,p)=>getComputedStyle(e,p).pointerEvents==='none'",pseudo)
-                  assert card.evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').bottom)===0"), "Tree must be anchored at card bottom"
+                  assert card.evaluate("""(e)=>{const p=getComputedStyle(e,'::before');return p.content!=='none'&&p.content!=='normal'&&p.position==='absolute'&&p.display!=='none'&&parseFloat(p.width)>60&&parseFloat(p.height)>100&&parseFloat(p.bottom)===0}"""), "Tree must actually render and be anchored at card bottom"
+                  assert row.evaluate("""(e)=>{const p=getComputedStyle(e,'::after');return p.content!=='none'&&parseFloat(p.height)>50&&Math.abs(parseFloat(p.width)/parseFloat(p.height)-280/54)<.3}"""), "Snow must preserve its image aspect ratio"
                   assert row.evaluate("(e)=>parseFloat(getComputedStyle(e,'::after').top)<0&&getComputedStyle(e).overflow==='visible'"), "Snow must extend above upper card edge"
                   assert card.inner_text()==original
                   page.screenshot(path=f"screenshots/christmas-classic-{width}.png")
