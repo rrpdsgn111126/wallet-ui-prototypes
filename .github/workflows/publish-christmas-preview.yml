@@ -37,7 +37,7 @@ jobs:
           rsync -a --exclude=index.html "$RUNNER_TEMP/christmas-experimental/transfi-remittance/" transfi-remittance/
           git worktree add --detach "$GITHUB_WORKSPACE/design-system" origin/work/design-system
           test -f design-system/css/alt-vu-wallet.css
-      - name: Validate both Christmas variants on experimental home
+      - name: Validate all three Christmas variants on experimental home
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
@@ -75,6 +75,19 @@ jobs:
                   assert card.evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').bottom)>=e.clientHeight*.27")
                   assert card.inner_text()==original
                   page.screenshot(path=f"screenshots/christmas-scene-{width}.png")
+                  picker.locator('[data-christmas-variant="classic"]').click()
+                  expect(picker.locator('[data-christmas-variant="classic"]')).to_have_attribute("aria-pressed","true")
+                  assert card.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('img-abc1d402.png')"), "Original gradient card missing"
+                  row=page.locator("#v-home .cardrow").first
+                  for layer in (card,row):
+                      pseudo="::before" if layer==card else "::after"
+                      assert layer.evaluate("(e,p)=>getComputedStyle(e,p).backgroundImage.includes('data:image/png;base64,')",pseudo), "Uploaded PNG missing"
+                      assert layer.evaluate("""async (e,p)=>{const url=getComputedStyle(e,p).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0}""",pseudo), "PNG did not decode"
+                      assert layer.evaluate("(e,p)=>getComputedStyle(e,p).pointerEvents==='none'",pseudo)
+                  assert card.evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').bottom)===0"), "Tree must be anchored at card bottom"
+                  assert row.evaluate("(e)=>parseFloat(getComputedStyle(e,'::after').top)<0&&getComputedStyle(e).overflow==='visible'"), "Snow must extend above upper card edge"
+                  assert card.inner_text()==original
+                  page.screenshot(path=f"screenshots/christmas-classic-{width}.png")
                   picker.locator('[data-christmas-variant="pattern"]').click()
                   expect(picker.locator('[data-christmas-variant="pattern"]')).to_have_attribute("aria-pressed","true")
                   assert card.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('data:image/svg+xml')")
