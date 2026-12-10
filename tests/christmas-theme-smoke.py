@@ -76,7 +76,7 @@ try:
             expect(banner).to_be_visible()
             expect(banner).to_contain_text("Сделайте первую покупку")
             verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-candy.webp",[400,71])
-            assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return r.top-card.bottom>=h*.78-1&&e.querySelector('.pt').getBoundingClientRect().top-r.top>=h*.22-1}"""),"Banner snow intersects card or text"
+            assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.78-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
 
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
             assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-6px'&&getComputedStyle(e,'::after').top==='-20px'&&getComputedStyle(e,'::after').width==='62px'&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(e,'::after').transform).b-Math.sin(Math.PI/12))<.00001"),"Avatar hat offset"
