@@ -27,6 +27,7 @@ def hat_clipping(page,selector):
       const radius=parseFloat(frame.borderTopLeftRadius);
       const x0=(r.left-p.left)/sx+parseFloat(s.left),y0=(r.top-p.top)/sy+parseFloat(s.top);
       const width=parseFloat(s.width),height=parseFloat(s.height);
+      const matrix=new DOMMatrixReadOnly(s.transform),[ox,oy]=s.transformOrigin.split(' ').map(parseFloat);
       const img=new Image();img.src=s.backgroundImage.slice(5,-2);await img.decode();
       const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
       const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
@@ -34,7 +35,8 @@ def hat_clipping(page,selector):
       let visible=0,clipped=0;
       for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
         if(rgba[(y*c.width+x)*4+3]<=10)continue;
-        const px=x0+(x+.5)*width/c.width,py=y0+(y+.5)*height/c.height;
+        const tx=(x+.5)*width/c.width-ox,ty=(y+.5)*height/c.height-oy;
+        const px=x0+ox+matrix.a*tx+matrix.c*ty+matrix.e,py=y0+oy+matrix.b*tx+matrix.d*ty+matrix.f;
         const dx=Math.max(0,radius-px),dy=Math.max(0,radius-py);
         visible++;if(px<0||py<0||px>phone.offsetWidth||py>phone.offsetHeight||dx*dx+dy*dy>radius*radius)clipped++;
       }
@@ -70,11 +72,11 @@ try:
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed') && !!document.querySelector('link[data-exp-route-css]')?.sheet")
             expect(page.locator("#v-home .card:not(.ghost)").first).to_be_visible()
             verify_asset(page,"#v-home > .hdr","::before","navbar-branch.png",[1459,637])
-            verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1448,1086])
-            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-4px'&&getComputedStyle(e,'::after').top==='-12px'&&getComputedStyle(e,'::after').width==='46px'"),"Avatar hat offset"
+            verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
+            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-11px'&&getComputedStyle(e,'::after').top==='-18px'&&getComputedStyle(e,'::after').width==='62px'"),"Avatar hat offset"
             result=hat_clipping(page,"#v-home .who")
             print(f"{width}px avatar hat:",result)
-            assert result["width"]=="46px" and result["visible"]>0 and result["clipped"]==0,result
+            assert result["width"]=="62px" and result["visible"]>0 and result["clipped"]==0,result
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
             snow=page.locator("#v-home .christmas-snow")
             assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
@@ -195,11 +197,11 @@ try:
         page.goto(BASE,wait_until="load")
         expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
         page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('link[data-exp-route-css]')?.sheet")
-        verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1448,1086])
+        verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
         result=hat_clipping(page,"#v-home .who")
         print("Desktop avatar hat:",result)
         assert result["radius"]==56 and "round 56px" in result["clip"],result
-        assert result["width"]=="46px" and result["left"]=="0px" and result["top"]=="-8px" and result["visible"]>0 and result["clipped"]==0,result
+        assert result["width"]=="62px" and result["left"]=="-9px" and result["top"]=="-13px" and result["visible"]>0 and result["clipped"]==0,result
         original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
         page.screenshot(path=str(OUT/"home-desktop-1440.png"))
         page.locator("#v-home .who").click()
