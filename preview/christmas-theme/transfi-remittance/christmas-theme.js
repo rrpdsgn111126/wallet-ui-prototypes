@@ -4,6 +4,8 @@
   const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-details']
     .map(id=>document.getElementById(id)).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
+  // Independent preview variant. Keep the original mix by default and leave PIN unchanged.
+  const flakesOnly=new URLSearchParams(location.search).get('snow')==='flakes';
   function flakeShape(){
     const svg=document.createElementNS(NS,'svg');
     svg.setAttribute('viewBox','0 0 20 20');
@@ -38,15 +40,18 @@
     layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');layer.inert=true;
     const count=isPin?26:isDetails?14:24;
     for(let i=0;i<count;i++){
-      const p=document.createElement('i'), shaped=i%5===0;
+      const p=document.createElement('i'), originalShaped=i%5===0;
+      const shaped=originalShaped||(flakesOnly&&!isPin);
       p.className='christmas-flake';
       const set=(k,v)=>p.style.setProperty('--'+k,String(v));
       const duration=12+(i*7%13);
       set('x',((i*37+13)%97)+'%');
-      set('size',((shaped?7+i%6:2+i%4)*(isPin?4:isDetails?3:1))+'px');
+      const originalSize=(originalShaped?7+i%6:2+i%4)*(isPin?4:isDetails?3:1);
+      // Former dots become small legible snowflakes; retain existing large flakes.
+      set('size',((shaped&&!originalShaped)?Math.max(originalSize,isDetails?10:7):originalSize)+'px');
       set('duration',duration+'s');set('delay',-(duration*(i*17%count)/count)+'s');
       set('sway',(3+i%8)+'px');set('sway-time',(3+i%5)+'s');
-      set('rest',((i*29+9)%94)+'%');set('alpha',((isPin||isDetails)?(shaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
+      set('rest',((i*29+9)%94)+'%');set('alpha',((isPin||isDetails)?(originalShaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
       p.append(shaped?flakeShape():document.createElement('span'));layer.append(p);
     }
     root.querySelector(':scope > .tint')?.after(layer);
