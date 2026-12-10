@@ -73,7 +73,7 @@ try:
             expect(page.locator("#v-home .card:not(.ghost)").first).to_be_visible()
             verify_asset(page,"#v-home > .hdr","::before","navbar-branch.png",[1459,637])
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
-            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-11px'&&getComputedStyle(e,'::after').top==='-18px'&&getComputedStyle(e,'::after').width==='62px'"),"Avatar hat offset"
+            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-11px'&&getComputedStyle(e,'::after').top==='-20px'&&getComputedStyle(e,'::after').width==='62px'&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(e,'::after').transform).b-Math.sin(Math.PI/12))<.00001"),"Avatar hat offset"
             result=hat_clipping(page,"#v-home .who")
             print(f"{width}px avatar hat:",result)
             assert result["width"]=="62px" and result["visible"]>0 and result["clipped"]==0,result
@@ -201,7 +201,7 @@ try:
         result=hat_clipping(page,"#v-home .who")
         print("Desktop avatar hat:",result)
         assert result["radius"]==56 and "round 56px" in result["clip"],result
-        assert result["width"]=="62px" and result["left"]=="-9px" and result["top"]=="-13px" and result["visible"]>0 and result["clipped"]==0,result
+        assert result["width"]=="62px" and result["left"]=="-9px" and result["top"]=="-15px" and result["visible"]>0 and result["clipped"]==0,result
         original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
         page.screenshot(path=str(OUT/"home-desktop-1440.png"))
         page.locator("#v-home .who").click()

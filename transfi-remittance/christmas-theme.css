@@ -6,16 +6,16 @@
 }
 :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who {position:relative}
 :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
-  content:""; position:absolute; left:-11px; top:-18px; width:62px;
+  content:""; position:absolute; left:-11px; top:-20px; width:62px;
   aspect-ratio:1477 / 1065; z-index:2; pointer-events:none;
   background:url("./christmas/avatar-hat.png?v=9") center / contain no-repeat;
-  transform:rotate(9deg); transform-origin:50% 65%;
+  transform:rotate(15deg); transform-origin:50% 65%;
 }
 /* Desktop phone clips to a 56px corner radius. Keep the hat inside
    that corner without moving the avatar or changing the mobile placement. */
 @media screen and (min-width:1024px) and (min-height:680px) {
   :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
-    left:-9px; top:-13px;
+    left:-9px; top:-15px;
   }
 }
 #v-lock .christmas-logo-anchor, #v-details #d-cat {position:relative; isolation:isolate}
