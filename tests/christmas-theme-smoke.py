@@ -82,7 +82,9 @@ try:
             for kind,opid in samples.items():
                 page.locator("#v-home .feed .op[data-id='"+opid+"']").click()
                 expect(page.locator("#v-details.on")).to_be_visible()
+                page.locator("#v-details > .wrap").evaluate("(e)=>e.scrollTop=0")
                 expect(page.locator("#d-cat")).to_be_visible()
+                assert page.locator("#d-cat").evaluate("(e)=>e.getBoundingClientRect().top>=e.parentElement.getBoundingClientRect().top-1"),"Icon clipped by retained scroll"
                 verify_asset(page,"#d-cat","::before","pin-evergreen.png",[1448,1086])
                 assert page.locator("#d-cat").evaluate("(e)=>getComputedStyle(e,'::before').width==='140px'&&getComputedStyle(e).overflow==='visible'")
                 original_geometry(page,["#v-details .head","#d-cat","#d-amt","#d-sub","#d-badge","#d-money","#d-box"])
