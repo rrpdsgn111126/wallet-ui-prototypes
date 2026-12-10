@@ -12,9 +12,9 @@ def geometry(page,selectors):
     return page.evaluate("""ss=>ss.map(s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""",selectors)
 def original_geometry(page,selectors):
     before=geometry(page,selectors)
-    page.evaluate("document.querySelector('#christmas-theme-css').disabled=true")
+    page.evaluate("""()=>{document.querySelectorAll('.christmas-snow').forEach(e=>e.style.display='none');document.querySelector('#christmas-theme-css').disabled=true}""")
     after=geometry(page,selectors)
-    page.evaluate("document.querySelector('#christmas-theme-css').disabled=false")
+    page.evaluate("""()=>{document.querySelector('#christmas-theme-css').disabled=false;document.querySelectorAll('.christmas-snow').forEach(e=>e.style.removeProperty('display'))}""")
     assert before==after,(selectors,before,after)
 def verify_asset(page,selector,pseudo,filename,dims):
     result=page.locator(selector).evaluate("""async(e,args)=>{const s=getComputedStyle(e,args[0]);const url=s.backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [url.includes(args[1]),img.naturalWidth,img.naturalHeight,s.pointerEvents]}""",[pseudo,filename])
@@ -29,7 +29,7 @@ try:
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(BASE,wait_until="load")
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
-            page.wait_for_function("!!document.querySelector('#v-home .feed') && !!document.querySelector('link[data-exp-route-css]')?.sheet")
+            page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed') && !!document.querySelector('link[data-exp-route-css]')?.sheet")
             expect(page.locator("#v-home .card:not(.ghost)").first).to_be_visible()
             verify_asset(page,"#v-home > .hdr","::before","navbar-branch.png",[1459,637])
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[459,330])
