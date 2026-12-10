@@ -1,0 +1,73 @@
+"""Seasonal preview: compare unchanged layout against the same runtime without the decorative layer."""
+import os, subprocess, sys, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/"artifacts/christmas-theme"
+OUT.mkdir(parents=True,exist_ok=True)
+PORT=8766
+server=subprocess.Popen([sys.executable,"-m","http.server",str(PORT),"--bind","127.0.0.1"],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+BASE=f"http://127.0.0.1:{PORT}/transfi-remittance/"
+def geometry(page,selectors):
+    return page.evaluate("""ss=>ss.map(s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""",selectors)
+def original_geometry(page,selectors):
+    before=geometry(page,selectors)
+    page.evaluate("document.querySelector('#christmas-theme-css').disabled=true")
+    after=geometry(page,selectors)
+    page.evaluate("document.querySelector('#christmas-theme-css').disabled=false")
+    assert before==after,(selectors,before,after)
+def verify_asset(page,selector,pseudo,filename,dims):
+    result=page.locator(selector).evaluate("""async(e,args)=>{const s=getComputedStyle(e,args[0]);const url=s.backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [url.includes(args[1]),img.naturalWidth,img.naturalHeight,s.pointerEvents]}""",[pseudo,filename])
+    assert result==[True,*dims,"none"],result
+try:
+    time.sleep(.5)
+    with sync_playwright() as p:
+        browser=p.chromium.launch(channel="chrome")
+        for width in (390,430):
+            page=browser.new_page(viewport={"width":width,"height":932},device_scale_factor=1,reduced_motion="reduce")
+            errors=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.goto(BASE,wait_until="load")
+            expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+            page.wait_for_function("!!document.querySelector('#v-home .feed') && !!document.querySelector('link[data-exp-route-css]')?.sheet")
+            expect(page.locator("#v-home .card:not(.ghost)").first).to_be_visible()
+            verify_asset(page,"#v-home > .hdr","::before","navbar-branch.png",[1459,637])
+            verify_asset(page,"#v-home .who","::after","avatar-hat.png",[459,330])
+            original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
+            snow=page.locator("#v-home .christmas-snow")
+            assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
+            assert snow.locator(".christmas-flake").first.evaluate("(e)=>getComputedStyle(e).animationName==='none'")
+            page.emulate_media(reduced_motion="no-preference")
+            page.wait_for_timeout(250)
+            particle=snow.locator(".christmas-flake").nth(3)
+            x=particle.evaluate("(e)=>getComputedStyle(e).transform")
+            page.wait_for_timeout(450)
+            assert x!=particle.evaluate("(e)=>getComputedStyle(e).transform"),"Snow is not moving"
+            page.screenshot(path=str(OUT/f"home-{width}.png"))
+            feed=page.locator("#v-home .feed")
+            feed.hover()
+            page.mouse.wheel(0,320)
+            page.wait_for_timeout(350)
+            assert feed.evaluate("(e)=>e.scrollTop>0"),"History did not scroll"
+            page.locator("#v-home .who").click()
+            expect(page.locator("#v-profile.on")).to_be_visible()
+            page.goto(BASE+"?screen=lock",wait_until="load")
+            expect(page.locator("#v-lock.on")).to_be_visible(timeout=30000)
+            page.wait_for_function("!!document.querySelector('#v-lock .christmas-logo-anchor')")
+            verify_asset(page,"#v-lock .christmas-logo-anchor","::before","pin-evergreen.png",[1448,1086])
+            page.wait_for_timeout(800)
+            original_geometry(page,["#v-lock .cn","#v-lock .lock-sub","#v-lock .sheet","#v-lock .kb"])
+            assert page.locator("#v-lock .christmas-snow").evaluate("(e)=>e.getBoundingClientRect().bottom<=document.querySelector('#v-lock .sheet').getBoundingClientRect().top+2")
+            page.screenshot(path=str(OUT/f"pin-{width}.png"))
+            page.locator("#v-lock [data-k='1']").click()
+            expect(page.locator("#pins-lock .pin.f")).to_have_count(1)
+            page.locator("#v-lock [data-k='del']").click()
+            expect(page.locator("#pins-lock .pin.f")).to_have_count(0)
+            for n in "1234":page.locator(f"#v-lock [data-k='{n}']").click()
+            expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+            assert not errors,errors
+            page.close()
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=5)
