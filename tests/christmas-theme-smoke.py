@@ -19,6 +19,18 @@ def original_geometry(page,selectors):
 def verify_asset(page,selector,pseudo,filename,dims):
     result=page.locator(selector).evaluate("""async(e,args)=>{const s=getComputedStyle(e,args[0]);const url=s.backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [url.includes(args[1]),img.naturalWidth,img.naturalHeight,s.pointerEvents]}""",[pseudo,filename])
     assert result==[True,*dims,"none"],result
+def snow_speeds(page,selector):
+    # Measure actual rendered movement at two points in the linear CSS animation.
+    # Seek to active times rather than relying on frame scheduling or loop boundaries.
+    return page.locator(selector+" .christmas-flake").evaluate_all("""es=>es.map(e=>{
+      const a=e.getAnimations().find(a=>a.animationName==='christmas-fall');
+      const t=a.effect.getTiming(),old=a.currentTime,running=a.playState==='running';
+      a.pause();
+      const y=f=>{a.currentTime=t.delay+t.duration*f;return new DOMMatrixReadOnly(getComputedStyle(e).transform).m42};
+      const speed=(y(.65)-y(.25))/(t.duration*.4/1000);
+      a.currentTime=old;if(running)a.play();
+      return speed
+    })""")
 try:
     time.sleep(.5)
     with sync_playwright() as p:
@@ -69,6 +81,8 @@ try:
             before=flake.evaluate("(e)=>getComputedStyle(e).transform")
             page.wait_for_timeout(450)
             assert before!=flake.evaluate("(e)=>getComputedStyle(e).transform"),"PIN snow not moving"
+            pin_speeds=snow_speeds(page,"#v-lock")
+            assert all(s>0 for s in pin_speeds),pin_speeds
             page.screenshot(path=str(OUT/f"pin-{width}.png"))
             page.locator("#v-lock [data-k='1']").click()
             expect(page.locator("#pins-lock .pin.f")).to_have_count(1)
@@ -100,6 +114,9 @@ try:
                 pos=pflake.evaluate("(e)=>getComputedStyle(e).transform")
                 page.wait_for_timeout(450)
                 assert pos!=pflake.evaluate("(e)=>getComputedStyle(e).transform")
+                detail_speeds=snow_speeds(page,"#v-details")
+                assert all(abs(d-p)/p<.025 for d,p in zip(detail_speeds,pin_speeds)),(width,kind,detail_speeds,pin_speeds)
+                print(f"{width}px {kind}: PIN {pin_speeds[0]:.2f} px/s, details {detail_speeds[0]:.2f} px/s")
                 page.screenshot(path=str(OUT/f"details-{kind}-{width}.png"))
                 if kind=="bank":
                     page.locator("#d-receipt").click()
