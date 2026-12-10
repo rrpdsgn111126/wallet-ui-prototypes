@@ -22,15 +22,20 @@ def verify_asset(page,selector,pseudo,filename,dims):
 def snow_speeds(page,selector):
     # Measure actual rendered movement at two points in the linear CSS animation.
     # Seek to active times rather than relying on frame scheduling or loop boundaries.
-    return page.locator(selector+" .christmas-flake").evaluate_all("""es=>es.map(e=>{
-      const a=e.getAnimations().find(a=>a.animationName==='christmas-fall');
-      const t=a.effect.getTiming(),old=a.currentTime,running=a.playState==='running';
-      a.pause();
-      const y=f=>{a.currentTime=t.delay+t.duration*f;return new DOMMatrixReadOnly(getComputedStyle(e).transform).m42};
-      const speed=(y(.65)-y(.25))/(t.duration*.4/1000);
-      a.currentTime=old;if(running)a.play();
-      return speed
-    })""")
+    return page.locator(selector+" .christmas-flake").evaluate_all("""async es=>{
+      const entries=es.map(e=>{
+        const a=e.getAnimations().find(a=>a.animationName==='christmas-fall');
+        const t=a.effect.getTiming(),old=a.currentTime,running=a.playState==='running';
+        a.pause();return {e,a,t,old,running}
+      });
+      await Promise.all(entries.map(x=>x.a.ready));
+      return entries.map(({e,a,t,old,running})=>{
+        const y=f=>{a.currentTime=t.delay+t.duration*(2+f);return new DOMMatrixReadOnly(getComputedStyle(e).transform).m42};
+        const speed=(y(.65)-y(.25))/(t.duration*.4/1000);
+        a.currentTime=old;if(running)a.play();
+        return speed
+      })
+    }""")
 try:
     time.sleep(.5)
     with sync_playwright() as p:
