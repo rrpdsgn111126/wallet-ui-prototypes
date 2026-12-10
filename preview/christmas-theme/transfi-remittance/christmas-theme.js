@@ -1,7 +1,7 @@
 /* Reusable, non-interactive seasonal layer. No wallet state or event overrides. */
 (function(){
   'use strict';
-  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock']
+  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-details']
     .map(id=>document.getElementById(id)).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
   function flakeShape(){
@@ -18,25 +18,26 @@
   }
   function snow(root){
     const isPin=root.id==='v-lock';
+    const isDetails=root.id==='v-details';
     const layer=document.createElement('div');
     layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');layer.inert=true;
-    const count=isPin?26:24;
+    const count=isPin?26:isDetails?14:24;
     for(let i=0;i<count;i++){
       const p=document.createElement('i'), shaped=i%5===0;
       p.className='christmas-flake';
       const set=(k,v)=>p.style.setProperty('--'+k,String(v));
       const duration=12+(i*7%13);
       set('x',((i*37+13)%97)+'%');
-      set('size',((shaped?7+i%6:2+i%4)*(isPin?4:1))+'px');
+      set('size',((shaped?7+i%6:2+i%4)*(isPin?4:isDetails?3:1))+'px');
       set('duration',duration+'s');set('delay',-(duration*(i*17%count)/count)+'s');
       set('sway',(3+i%8)+'px');set('sway-time',(3+i%5)+'s');
-      set('rest',((i*29+9)%94)+'%');set('alpha',(isPin?(shaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
+      set('rest',((i*29+9)%94)+'%');set('alpha',((isPin||isDetails)?(shaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
       p.append(shaped?flakeShape():document.createElement('span'));layer.append(p);
     }
     root.querySelector(':scope > .tint')?.after(layer);
     function measure(){
       if(!root.classList.contains('on') || !root.clientHeight)return;
-      const target=isPin?root.querySelector(':scope > .sheet'):root.querySelector(':scope > .wrap .hh');
+      const target=isPin?root.querySelector(':scope > .sheet'):isDetails?[...root.querySelectorAll(':scope > .wrap > :is(.box,.warn)')].find(e=>!e.hidden&&e.getClientRects().length&&e.clientHeight>0):root.querySelector(':scope > .wrap .hh');
       const viewBox=root.getBoundingClientRect();
       const y=target?target.getBoundingClientRect().top-viewBox.top:root.clientHeight*.5;
       layer.style.setProperty('--snow-height',Math.max(80,Math.min(root.clientHeight,Math.round(y)))+'px');
