@@ -10,6 +10,13 @@
   aspect-ratio:459 / 330; z-index:2; pointer-events:none;
   background:url("./christmas/avatar-hat.png") center / contain no-repeat;
 }
+/* Desktop phone clips to a 56px corner radius. Keep the hat inside
+   that corner without moving the avatar or changing the mobile placement. */
+@media screen and (min-width:1024px) and (min-height:680px) {
+  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
+    left:0; top:-6px;
+  }
+}
 #v-lock .christmas-logo-anchor, #v-details #d-cat {position:relative; isolation:isolate}
 #v-details #d-cat:not([hidden]) {overflow:visible!important}
 #v-lock .christmas-logo-anchor::before,
