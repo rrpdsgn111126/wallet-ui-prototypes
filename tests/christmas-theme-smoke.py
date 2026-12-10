@@ -76,6 +76,36 @@ try:
             expect(page.locator("#pins-lock .pin.f")).to_have_count(0)
             for n in "1234":page.locator(f"#v-lock [data-k='{n}']").click()
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+            page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
+            samples=page.evaluate("""()=>{const ops=PV.data['/operations'].operations,find=f=>ops.find(f)?.id;return {crypto:find(o=>o.kind==='withdrawal'&&o.coin==='USDT'&&!o.bank_rail),bank:find(o=>o.bank_rail&&o.status==='confirmed'),card:find(o=>o.kind==='card'&&o.settled_at),sbp:find(o=>o.network==='sbp')}}""")
+            assert all(samples.values()),samples
+            for kind,opid in samples.items():
+                page.locator("#v-home .feed .op[data-id='"+opid+"']").click()
+                expect(page.locator("#v-details.on")).to_be_visible()
+                expect(page.locator("#d-cat")).to_be_visible()
+                verify_asset(page,"#d-cat","::before","pin-evergreen.png",[1448,1086])
+                assert page.locator("#d-cat").evaluate("(e)=>getComputedStyle(e,'::before').width==='140px'&&getComputedStyle(e).overflow==='visible'")
+                original_geometry(page,["#v-details .head","#d-cat","#d-amt","#d-sub","#d-badge","#d-money","#d-box"])
+                details_snow=page.locator("#v-details .christmas-snow")
+                assert details_snow.evaluate("(e)=>e.inert&&getComputedStyle(e).pointerEvents==='none'")
+                page.emulate_media(reduced_motion="reduce")
+                assert details_snow.locator(".christmas-flake").count()==14
+                assert details_snow.locator(".christmas-flake").evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e);return c.animationName==='none'&&c.color==='rgb(255, 255, 255)'&&parseFloat(c.width)===3*(i%5===0?7+i%6:2+i%4)})""")
+                page.wait_for_timeout(150)
+                assert details_snow.evaluate("""e=>{const t=[...document.querySelectorAll('#v-details > .wrap > :is(.box,.warn)')].find(x=>!x.hidden&&x.getClientRects().length&&x.clientHeight>0);return !t||e.getBoundingClientRect().bottom<=t.getBoundingClientRect().top+2}"""),"Snow overlaps data"
+                page.emulate_media(reduced_motion="no-preference")
+                pflake=details_snow.locator(".christmas-flake").nth(5)
+                pos=pflake.evaluate("(e)=>getComputedStyle(e).transform")
+                page.wait_for_timeout(450)
+                assert pos!=pflake.evaluate("(e)=>getComputedStyle(e).transform")
+                page.screenshot(path=str(OUT/f"details-{kind}-{width}.png"))
+                if kind=="bank":
+                    page.locator("#d-receipt").click()
+                    expect(page.locator("#v-receipt.on")).to_be_visible()
+                    page.locator("#v-receipt .back").click()
+                    expect(page.locator("#v-details.on")).to_be_visible()
+                page.locator("#v-details .back").click()
+                expect(page.locator("#v-home.on")).to_be_visible()
             assert not errors,errors
             page.close()
         browser.close()
