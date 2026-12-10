@@ -58,6 +58,16 @@ try:
             page.wait_for_timeout(800)
             original_geometry(page,["#v-lock .cn","#v-lock .lock-sub","#v-lock .sheet","#v-lock .kb"])
             assert page.locator("#v-lock .christmas-snow").evaluate("(e)=>e.getBoundingClientRect().bottom<=document.querySelector('#v-lock .sheet').getBoundingClientRect().top+2")
+            page.emulate_media(reduced_motion="reduce")
+            flakes=page.locator("#v-lock .christmas-flake")
+            assert flakes.count()==26
+            assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===2*(shaped?7+i%6:2+i%4)&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
+            assert page.locator("#v-home .christmas-flake").evaluate_all("""es=>es.every((e,i)=>parseFloat(e.style.getPropertyValue('--size'))===(i%5===0?7+i%6:2+i%4)&&Number(e.style.getPropertyValue('--alpha'))<1)"""),"Home snow changed"
+            page.emulate_media(reduced_motion="no-preference")
+            flake=flakes.nth(5)
+            before=flake.evaluate("(e)=>getComputedStyle(e).transform")
+            page.wait_for_timeout(450)
+            assert before!=flake.evaluate("(e)=>getComputedStyle(e).transform"),"PIN snow not moving"
             page.screenshot(path=str(OUT/f"pin-{width}.png"))
             page.locator("#v-lock [data-k='1']").click()
             expect(page.locator("#pins-lock .pin.f")).to_have_count(1)
