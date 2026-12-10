@@ -1,0 +1,62 @@
+/* Reusable, non-interactive seasonal layer. No wallet state or event overrides. */
+(function(){
+  'use strict';
+  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock']
+    .map(id=>document.getElementById(id)).filter(Boolean);
+  const NS='http://www.w3.org/2000/svg';
+  function flakeShape(){
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox','0 0 20 20');
+    svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+    svg.setAttribute('stroke-width','1.1');svg.setAttribute('stroke-linecap','round');
+    for(let i=0;i<6;i++){
+      const path=document.createElementNS(NS,'path');
+      path.setAttribute('d','M10 10V1 M7 4L10 7L13 4');
+      path.setAttribute('transform','rotate('+i*60+' 10 10)');svg.append(path);
+    }
+    return svg;
+  }
+  function snow(root){
+    const isPin=root.id==='v-lock';
+    const layer=document.createElement('div');
+    layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');layer.inert=true;
+    const count=isPin?26:24;
+    for(let i=0;i<count;i++){
+      const p=document.createElement('i'), shaped=i%5===0;
+      p.className='christmas-flake';
+      const set=(k,v)=>p.style.setProperty('--'+k,String(v));
+      const duration=12+(i*7%13);
+      set('x',((i*37+13)%97)+'%');
+      set('size',(shaped?7+i%6:2+i%4)+'px');
+      set('duration',duration+'s');set('delay',-(duration*(i*17%count)/count)+'s');
+      set('sway',(3+i%8)+'px');set('sway-time',(3+i%5)+'s');
+      set('rest',((i*29+9)%94)+'%');set('alpha',(.38+(i%5)*.13).toFixed(2));
+      p.append(shaped?flakeShape():document.createElement('span'));layer.append(p);
+    }
+    root.querySelector(':scope > .tint')?.after(layer);
+    function measure(){
+      if(!root.classList.contains('on') || !root.clientHeight)return;
+      const target=isPin?root.querySelector(':scope > .sheet'):root.querySelector(':scope > .wrap .hh');
+      const viewBox=root.getBoundingClientRect();
+      const y=target?target.getBoundingClientRect().top-viewBox.top:root.clientHeight*.5;
+      layer.style.setProperty('--snow-height',Math.max(80,Math.min(root.clientHeight,Math.round(y)))+'px');
+    }
+    let raf=0;
+    function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(measure)}
+    const resize=new ResizeObserver(schedule);
+    resize.observe(root);
+    const wrap=root.querySelector(':scope > .wrap');
+    if(wrap)resize.observe(wrap);
+    const sheet=root.querySelector(':scope > .sheet');
+    if(sheet){resize.observe(sheet);sheet.addEventListener('animationend',schedule);}
+    new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['class']});
+    if(wrap){
+      wrap.addEventListener('scroll',schedule,{passive:true});
+      new MutationObserver(schedule).observe(wrap,{childList:true,subtree:true});
+    }
+    schedule();
+  }
+  const anchor=document.querySelector('#v-lock > .wrap > div:first-child');
+  if(anchor)anchor.classList.add('christmas-logo-anchor');
+  roots.forEach(snow);
+})();
