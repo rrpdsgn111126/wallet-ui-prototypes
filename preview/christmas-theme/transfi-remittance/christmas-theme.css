@@ -6,7 +6,7 @@
 }
 :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who {position:relative}
 :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
-  content:""; position:absolute; left:0; top:-13px; width:33px;
+  content:""; position:absolute; left:-5px; top:-13px; width:33px;
   aspect-ratio:459 / 330; z-index:2; pointer-events:none;
   background:url("./christmas/avatar-hat.png") center / contain no-repeat;
 }

@@ -27,7 +27,7 @@
       const set=(k,v)=>p.style.setProperty('--'+k,String(v));
       const duration=12+(i*7%13);
       set('x',((i*37+13)%97)+'%');
-      set('size',((shaped?7+i%6:2+i%4)*(isPin?2:1))+'px');
+      set('size',((shaped?7+i%6:2+i%4)*(isPin?4:1))+'px');
       set('duration',duration+'s');set('delay',-(duration*(i*17%count)/count)+'s');
       set('sway',(3+i%8)+'px');set('sway-time',(3+i%5)+'s');
       set('rest',((i*29+9)%94)+'%');set('alpha',(isPin?(shaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
