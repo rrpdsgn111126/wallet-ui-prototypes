@@ -132,6 +132,44 @@ try:
                 expect(page.locator("#v-home.on")).to_be_visible()
             assert not errors,errors
             page.close()
+        # Desktop uses a scaled, clipped phone frame. Check opaque PNG pixels,
+        # not just its bounding box (transparent corners may cross the clip).
+        page=browser.new_page(viewport={"width":1440,"height":1000},device_scale_factor=1,reduced_motion="reduce")
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(BASE,wait_until="load")
+        expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+        page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('link[data-exp-route-css]')?.sheet")
+        verify_asset(page,"#v-home .who","::after","avatar-hat.png",[459,330])
+        result=page.locator("#v-home .who").evaluate("""async e=>{
+          const phone=e.closest('.phone'),p=phone.getBoundingClientRect(),r=e.getBoundingClientRect();
+          const sx=p.width/phone.offsetWidth,sy=p.height/phone.offsetHeight;
+          const s=getComputedStyle(e,'::after'),frame=getComputedStyle(phone);
+          const radius=parseFloat(frame.borderTopLeftRadius);
+          const x0=(r.left-p.left)/sx+parseFloat(s.left),y0=(r.top-p.top)/sy+parseFloat(s.top);
+          const width=parseFloat(s.width),height=parseFloat(s.height);
+          const img=new Image();img.src=s.backgroundImage.slice(5,-2);await img.decode();
+          const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+          const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+          const rgba=ctx.getImageData(0,0,c.width,c.height).data;
+          let visible=0,clipped=0;
+          for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+            if(rgba[(y*c.width+x)*4+3]<=10)continue;
+            const px=x0+(x+.5)*width/c.width,py=y0+(y+.5)*height/c.height;
+            const dx=Math.max(0,radius-px),dy=Math.max(0,radius-py);
+            visible++;if(px<0||py<0||dx*dx+dy*dy>radius*radius)clipped++;
+          }
+          return {radius,clip:frame.clipPath,left:s.left,top:s.top,visible,clipped}
+        }""")
+        print("Desktop avatar hat:",result)
+        assert result["radius"]==56 and "round 56px" in result["clip"],result
+        assert result["left"]=="0px" and result["top"]=="-6px" and result["visible"]>0 and result["clipped"]==0,result
+        original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
+        page.screenshot(path=str(OUT/"home-desktop-1440.png"))
+        page.locator("#v-home .who").click()
+        expect(page.locator("#v-profile.on")).to_be_visible()
+        assert not errors,errors
+        page.close()
         browser.close()
 finally:
     server.terminate()
