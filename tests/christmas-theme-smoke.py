@@ -155,19 +155,28 @@ try:
                 page.locator("#v-details .back").click()
                 expect(page.locator("#v-home.on")).to_be_visible()
             assert not errors,errors
-            # Both seasonal variants share the same screen and motion; PIN stays mixed.
+            # Both seasonal variants share the same screen and motion on all three screens.
             page.emulate_media(reduced_motion="reduce")
             for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
                 assert page.locator(selector+" .christmas-flake > span").count()==count-(count+4)//5
             page.goto(BASE+"?snow=flakes",wait_until="load")
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
-            for selector,count in (("#v-home",24),("#v-details",14)):
+            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
                 expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
                 expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
-            expect(page.locator("#v-lock .christmas-flake > span")).to_have_count(20)
             original_geometry(page,["#v-home > .hdr","#v-home .card","#v-home .hh"])
             page.screenshot(path=str(OUT/f"home-flakes-{width}.png"))
+            page.goto(BASE+"?screen=lock&snow=flakes",wait_until="load")
+            expect(page.locator("#v-lock.on")).to_be_visible(timeout=30000)
+            expect(page.locator("#v-lock .christmas-flake > svg")).to_have_count(26)
+            expect(page.locator("#v-lock .christmas-flake > span")).to_have_count(0)
+            original_geometry(page,["#v-lock .cn","#v-lock .sheet","#v-lock .kb"])
+            page.screenshot(path=str(OUT/f"pin-flakes-{width}.png"))
+            for n in "1234":page.locator(f"#v-lock [data-k='{n}']").click()
+            expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+            expect(page.locator("#v-home .christmas-flake > span")).to_have_count(0)
+            page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
             opid=page.evaluate("()=>PV.data['/operations'].operations.find(o=>o.kind==='withdrawal'&&o.coin==='USDT'&&!o.bank_rail)?.id")
             assert opid
             page.locator("#v-home .feed .op[data-id='"+opid+"']").click()
