@@ -1,0 +1,394 @@
+@import url("../../design-system/css/transfi-bank-altvu.css");
+@import url("./swipe-confirm.css?v=20261130-swipe-full-height");
+@import url("../../design-system/css/navigation-loading.css");
+/* Transfer-route experiment: layout only. All palette / type uses alt.vu tokens. */
+#v-exp-route .exp-recipient{box-sizing:border-box;margin-top:4px;min-width:0}
+#v-exp-route .exp-recipient:focus{box-shadow:0 2px 0 var(--brand-600)}
+#v-exp-route .exp-actions{margin:0 -16px}
+#v-exp-route #exp-net-toggle{cursor:pointer}
+#v-exp-route #exp-net-toggle[hidden]{display:none}
+/* Amount layout is shared in css/alt-vu-wallet.css. */
+#v-exp-route .exp-note{margin:20px 4px 0;color:var(--n500);font:var(--ds-type-body-secondary)}
+#v-exp-route .exp-error{min-height:18px;font:var(--ds-type-body-secondary);color:var(--err);padding:0 3px;margin-bottom:9px}
+#v-exp-route .exp-error:empty{display:none}
+#v-exp-route #exp-net-toggle:focus-visible,#v-exp-route .exp-actions .uzone:focus-visible{outline:2px solid var(--n850);outline-offset:-2px}
+@media(max-width:740px){
+  #v-exp-route > .head{padding-top:calc(14px + env(safe-area-inset-top))}
+  #v-exp-route > .wrap{padding-top:12px}
+}
+/* Component-only reference inside the canonical UI Kit.
+   Do not duplicate DOM or component styling: crop the actual route-card view. */
+html.exp-route-specimen #v-exp-route > .head,
+html.exp-route-specimen #v-exp-route > .foot,
+html.exp-route-specimen #v-exp-route #exp-network-slot,
+html.exp-route-specimen #v-exp-route .exp-amount-field,
+html.exp-route-specimen #v-exp-route .exp-limit,
+html.exp-route-specimen #v-exp-route .exp-note{display:none!important}
+html.exp-route-specimen #v-exp-route > .wrap{
+  display:block;flex:1 1 auto;overflow:hidden;
+  padding:18px 12px 0!important
+}
+html.exp-route-specimen #v-exp-route .exp-route-card{margin:0}
+
+
+/* Shared two-leg route card CSS lives in work/design-system/transfi-remittance/route-card.css. */
+.phone .tf-bank-sbp{
+  background:var(--surface,var(--ds-sem-surface,#fff));border-radius:20px;
+  box-shadow:0 1px 2px var(--sh-1,var(--ds-color-sh-1,#1615140a));margin:0 0 4px;overflow:visible;
+}
+.phone .tf-bank-sbp .h{
+  display:flex;align-items:flex-end;gap:12px;padding:16px 18px 24px;
+}
+.phone .tf-bank-sbp .h + .mid + .h{padding:24px 18px 16px}
+/* A withdrawal has a final action below the receive amount; SBP does not. */
+.phone .tf-bank-sbp:has(.tf-bank-use-all-wrap) .h + .mid + .h{padding-bottom:12px}
+.phone .tf-bank-sbp .t{flex:1 1 auto;min-width:0}
+.phone .tf-bank-sbp .t label,
+.phone .tf-bank-sbp .tf-bank-receive-label{
+  /* Same semantic type role and vertical gap as the route labels. */
+  display:block;font:var(--ds-type-field-label);
+  color:var(--n500);font-style:normal;margin-bottom:4px;
+}
+.phone .tf-bank-sbp .t input,
+.phone .tf-bank-sbp #tf-bank-receive{
+  box-sizing:border-box;display:block;width:100%;min-width:0;
+  margin:0;border:0;padding:0;outline:0;background:transparent;
+  font:var(--ds-type-amount-hero);
+  letter-spacing:-.5px;font-variant-numeric:tabular-nums;
+  color:var(--n900);white-space:nowrap;
+}
+#v-exp-route .exp-amount-field .fl b input.wd-amt::placeholder,
+.phone .tf-bank-sbp .t input::placeholder,
+.phone .tf-bank-sbp #tf-bank-receive.tf-bank-placeholder{
+  color:var(--n300);opacity:1;
+}
+.phone .tf-bank-sbp .u{
+  flex:0 0 auto;font:var(--ds-type-control-regular);
+  line-height:38px;color:var(--n500);
+}
+.phone .tf-bank-sbp .mid{position:relative;height:0}
+.phone .tf-bank-sbp .mid::before{
+  content:"";position:absolute;left:0;right:0;top:0;
+  height:1px;background:var(--ds-sem-divider);
+}
+.phone .tf-bank-sbp .sbp-rate{
+  position:absolute;top:0;left:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  padding:0 12px;
+  color:var(--n850);font:var(--ds-type-body-secondary);
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.phone .tf-bank-sbp button.tf-bank-currency-switch{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;align-self:flex-end;height:36px;
+  padding:0 12px;border:0;border-radius:999px;
+  background:var(--n100);color:var(--n850);
+  font:var(--ds-type-small-emphasis);cursor:pointer;
+}
+.phone .tf-bank-sbp .tf-bank-currency-switch:focus-visible{
+  outline:2px solid var(--brand-600);outline-offset:2px;
+}
+.phone .tf-bank-sbp .tf-bank-use-all-wrap{display:flex;padding:0 18px 16px;margin:0}
+/* One action style for both amount cards: its line box ends exactly 16px
+   from the card edge. Keep a 44px hit area without adding visual padding. */
+#v-exp-route .exp-use-all,
+.phone.tf-phone .tf-bank-use-all{
+  position:relative;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
+  min-height:0;max-width:100%;padding:0;border:0;vertical-align:top;
+  background:transparent;color:var(--n500);cursor:pointer;
+  font:var(--ds-type-body-secondary);text-align:left;
+}
+#v-exp-route .exp-use-all::after,
+.phone.tf-phone .tf-bank-use-all::after{
+  content:"";position:absolute;inset:-12px 0;
+}
+#v-exp-route .exp-use-all span,
+.phone.tf-phone .tf-bank-use-all span{font-weight:600;color:var(--n850)}
+#v-exp-route .exp-use-all:focus-visible,
+.phone.tf-phone .tf-bank-use-all:focus-visible{
+  outline:2px solid var(--brand-600);outline-offset:2px;border-radius:4px;
+}
+#v-exp-route .exp-use-all:disabled,
+.phone.tf-phone .tf-bank-use-all:disabled{opacity:.55;cursor:default}
+.phone.tf-phone .tf-bank-config-quote{margin:0 0 12px}
+/* Compact debit total is pinned just above the recipient-details CTA.
+   Both columns stay on one line at the 390/430px phone widths. */
+.phone.tf-phone .box.tf-quote.tf-bank-config-quote .tf-bank-total-row{
+  min-height:var(--ds-row-min-height);padding:var(--ds-row-pad-block) var(--ds-row-pad-inline);gap:var(--ds-row-gap);border:0;
+}
+.phone.tf-phone .box.tf-quote.tf-bank-config-quote .tf-bank-total-row .rt{
+  flex:1 1 auto;min-width:0;white-space:nowrap;
+  font:var(--ds-type-field-value);color:var(--n900);
+}
+.phone.tf-phone .box.tf-quote.tf-bank-config-quote .tf-bank-fee{
+  font:var(--ds-type-field-label);color:var(--n500);white-space:nowrap;
+}
+.phone.tf-phone .box.tf-quote.tf-bank-config-quote .tf-bank-total-row .rv{
+  flex:0 0 auto;max-width:none;white-space:nowrap;
+  font:var(--ds-type-bank-strong);color:var(--n900);
+}
+
+/* SBP adopts the same canonical bank conversion and selector primitives
+   as SEPA/SWIFT; bank search is an intentional, scoped extension. */
+#v-dep-sbp .sbp-bank.tf-picker-trigger{
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;
+  width:100%;min-height:68px;appearance:none;-webkit-appearance:none;
+  border:0;text-align:left;cursor:pointer;font:inherit;color:var(--n900);
+}
+#v-dep-sbp .sbp-bank .fi.ds-icon-frame{
+  box-sizing:border-box;flex:0 0 var(--ds-icon-frame-size,32px);
+  width:var(--ds-icon-frame-size,32px);height:var(--ds-icon-frame-size,32px);
+  display:grid;place-items:center;background:var(--coin-plate,var(--ds-color-coin-plate));
+  border-radius:999px;padding:0;
+}
+#v-dep-sbp .sbp-bank #sbp-bki svg,
+#v-dep-sbp .sbp-bank #sbp-bki img{width:20px;height:20px;display:block;border-radius:50%}
+#v-dep-sbp .sbp-bank .fl{flex:1 1 auto;min-width:0}
+#v-dep-sbp .sbp-bank .fl i,
+#v-dep-sbp .sbp-bank .fl b{font-weight:400}
+#v-dep-sbp .sbp-bank .tf-picker-chevron{margin-left:auto}
+#v-dep-sbp .sbp-bank .tf-picker-chevron svg{display:block}
+#v-dep-sbp .sbp-bank:focus-visible,
+#v-dep-sbp .sbp-picker-box .tf-picker-row:focus-visible{
+  outline:2px solid var(--brand-600);outline-offset:2px;
+}
+#v-dep-sbp .sbp-bank-sheet[hidden],#v-dep-sbp .sbp-bank-dim[hidden]{display:none!important}
+#v-dep-sbp .sbp-bank-dim{z-index:7}
+#v-dep-sbp .sbp-bank-sheet{
+  box-sizing:border-box;position:absolute;left:0;right:0;bottom:0;z-index:8;
+  display:flex;flex-direction:column;max-height:calc(100% - 24px);
+  min-height:0;overflow:hidden;padding:10px 16px calc(36px + env(safe-area-inset-bottom));
+  background:var(--n50);border-radius:24px 24px 0 0;
+}
+#v-dep-sbp .sbp-bank-sheet .grab{flex:0 0 auto}
+#v-dep-sbp .sbp-bank-sheet .sh2{flex:0 0 auto;font:var(--ds-type-title);color:var(--n900);margin-bottom:14px}
+#v-dep-sbp .sbp-bank-search{
+  box-sizing:border-box;flex:0 0 auto;display:flex;align-items:center;
+  width:100%;height:56px;min-height:56px;margin:0 0 12px;
+  border-radius:16px;background:var(--surface,var(--ds-sem-surface,#fff));
+}
+#v-dep-sbp .sbp-bank-search .fl{min-width:0;flex:1}
+#v-dep-sbp .sbp-bank-search .fi{flex:none}
+#v-dep-sbp .sbp-bank-search input{
+  width:100%;min-width:0;border:0;outline:0;background:transparent;
+  color:var(--n900);font:var(--ds-type-field-value,400 16px/22px Inter,sans-serif)
+}
+#v-dep-sbp .sbp-picker-box{
+  box-sizing:border-box;flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;width:100%;margin:0 0 12px;padding:0;
+  border-radius:16px;background:var(--surface,var(--ds-sem-surface,#fff));
+}
+#v-dep-sbp .sbp-picker-box .tf-picker-row{
+  box-sizing:border-box;display:flex;align-items:center;gap:12px;
+  width:100%;min-height:var(--ds-row-min-height);margin:0;padding:var(--ds-row-pad-block) var(--ds-row-pad-inline);
+  border:0;border-radius:0;background:transparent;color:var(--n900);
+  box-shadow:var(--ds-row-divider);text-align:left;
+  font:var(--ds-type-field-value,400 16px/22px Inter,sans-serif);cursor:pointer;
+}
+#v-dep-sbp .sbp-picker-box .tf-picker-row:first-child{box-shadow:none}
+#v-dep-sbp .sbp-picker-box .tf-picker-row .ri.ds-icon-frame{
+  box-sizing:border-box;display:grid;place-items:center;flex:0 0 var(--ds-icon-frame-size,32px);
+  width:var(--ds-icon-frame-size,32px);height:var(--ds-icon-frame-size,32px);
+  border-radius:999px;background:var(--coin-plate,var(--ds-color-coin-plate))
+}
+#v-dep-sbp .sbp-picker-box .ri img,#v-dep-sbp .sbp-picker-box .ri svg{
+  display:block;width:20px;height:20px;object-fit:contain;border-radius:50%
+}
+#v-dep-sbp .sbp-picker-box .rt{flex:1;min-width:0}
+#v-dep-sbp .sbp-picker-box .rd{margin-left:auto}
+#v-dep-sbp .sbp-cv.tf-bank-sbp .sbp-rate{
+  /* Preserve native SBP quote countdown/retry within the shared FX divider. */
+  height:32px;padding:0 12px;gap:6px;border-radius:999px;
+  background:var(--surface,var(--ds-sem-surface,#fff));box-shadow:inset 0 0 0 1px var(--n100)
+}
+#v-dep-sbp .sbp-cv.tf-bank-sbp .h{cursor:text}
+#v-dep-sbp .sbp-cv.tf-bank-sbp input.dim2{color:var(--n300)}
+
+/* Chrome adds a built-in search X. All wallet search inputs use the canonical
+   AltvuFieldClear.ds-field-clear icon instead; never show two clear actions. */
+.phone input[type="search"]::-webkit-search-cancel-button,
+.phone input[type="search"]::-webkit-search-decoration{
+  -webkit-appearance:none;appearance:none;display:none;
+}
+#v-dep-sbp .sbp-bank-search .ds-clear-slot{margin-left:auto}
+#v-dep-sbp .sbp-picker-box{
+  box-shadow:0 1px 2px var(--sh-1,var(--ds-color-sh-1,#1615140a));
+}
+#v-vpick .ve-search .fl{
+  display:flex;align-items:center;flex:1 1 auto;min-width:0;
+}
+#v-vpick .ve-search .fl input{flex:1 1 auto;width:100%;min-width:0}
+
+/* Design-system catalog crop of the ACTUAL SBP conversion card.
+   Do not recreate its DOM or its conversion/quote logic in the UI Kit. */
+html.sbp-conversion-specimen,html.sbp-conversion-specimen body{
+  width:100%;height:100%;margin:0;overflow:hidden;background:var(--n50,#f6f7f8);
+}
+html.sbp-conversion-specimen .phone{
+  box-sizing:border-box;width:100%!important;height:100%!important;
+  max-width:none!important;min-height:0!important;
+  transform:none!important;margin:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  overflow:hidden;
+}
+html.sbp-conversion-specimen #v-dep-sbp>.tint,
+html.sbp-conversion-specimen #v-dep-sbp>.head,
+html.sbp-conversion-specimen #v-dep-sbp>.foot,
+html.sbp-conversion-specimen #v-dep-sbp #sbp-bank,
+html.sbp-conversion-specimen #v-dep-sbp #sbp-cap{
+  display:none!important;
+}
+html.sbp-conversion-specimen #v-dep-sbp>.wrap.tight{
+  box-sizing:border-box;display:block;width:100%;height:100%;
+  overflow:hidden!important;min-height:0;max-height:none!important;
+  padding:18px 12px 0!important;
+}
+html.sbp-conversion-specimen #v-dep-sbp #sbp-cv{margin:0!important}
+
+/* Two method-selection bottom sheets: skeletons use REAL row geometry.
+   They never duplicate or replace an actionable method/button. */
+#v-topup.method-skeleton-loading .sheet .method-option,
+#v-withdraw.method-skeleton-loading .sheet .method-option{
+  pointer-events:none;cursor:progress;
+}
+#v-topup.method-skeleton-loading.ways-wait .sheet .method-option,
+#v-withdraw.method-skeleton-loading.ways-wait .sheet .method-option,
+#v-topup.method-skeleton-loading.ways-wait .sheet .note,
+#v-withdraw.method-skeleton-loading.ways-wait .sheet .note{
+  visibility:visible;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .ic,
+#v-withdraw.method-skeleton-loading .sheet .method-option .ic{
+  position:relative;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .ic > *,
+#v-withdraw.method-skeleton-loading .sheet .method-option .ic > *{
+  visibility:hidden!important;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .ic::after,
+#v-withdraw.method-skeleton-loading .sheet .method-option .ic::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:linear-gradient(100deg,var(--n100,#e9ecf0) 12%,var(--n50,#f6f7f8) 36%,var(--n100,#e9ecf0) 65%);
+  background-size:240% 100%;animation:method-skeleton-wave 1.5s ease-in-out infinite;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .mt b,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt b,
+#v-topup.method-skeleton-loading .sheet .method-option .mt i,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt i{
+  position:relative;color:transparent!important;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .mt b::after,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt b::after,
+#v-topup.method-skeleton-loading .sheet .method-option .mt i::after,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt i::after,
+#v-topup.method-skeleton-loading .sheet .tf-bank-title::after,
+#v-withdraw.method-skeleton-loading .sheet .tf-bank-title::after,
+#v-topup.method-skeleton-loading .sheet .note::after,
+#v-withdraw.method-skeleton-loading .sheet .note::after,
+#v-topup.method-skeleton-loading .sheet .note::before,
+#v-withdraw.method-skeleton-loading .sheet .note::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  display:block;border-radius:999px;
+  background:linear-gradient(100deg,var(--n100,#e9ecf0) 12%,var(--n50,#f6f7f8) 36%,var(--n100,#e9ecf0) 65%);
+  background-size:240% 100%;animation:method-skeleton-wave 1.5s ease-in-out infinite;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .mt b::after,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt b::after{
+  width:min(112px,53%);height:14px;
+}
+#v-topup.method-skeleton-loading .sheet .method-option .mt i::after,
+#v-withdraw.method-skeleton-loading .sheet .method-option .mt i::after{
+  width:min(218px,87%);height:11px;animation-delay:-.16s;
+}
+#v-topup.method-skeleton-loading .sheet .method-list .method-option:nth-child(3n+2) .mt b::after,
+#v-withdraw.method-skeleton-loading .sheet .method-list .method-option:nth-child(3n+2) .mt b::after{
+  width:min(80px,36%);
+}
+#v-topup.method-skeleton-loading .sheet .method-list .method-option:nth-child(3n+3) .mt i::after,
+#v-withdraw.method-skeleton-loading .sheet .method-list .method-option:nth-child(3n+3) .mt i::after{
+  width:min(146px,66%);
+}
+#v-topup.method-skeleton-loading .sheet .method-option .method-chevron,
+#v-withdraw.method-skeleton-loading .sheet .method-option .method-chevron{
+  visibility:hidden!important;
+}
+#v-topup.method-skeleton-loading .sheet .tf-bank-title,
+#v-withdraw.method-skeleton-loading .sheet .tf-bank-title{
+  position:relative;color:transparent!important;
+}
+#v-topup.method-skeleton-loading .sheet .tf-bank-title::after,
+#v-withdraw.method-skeleton-loading .sheet .tf-bank-title::after{
+  width:58%;height:11px;animation-delay:-.34s;
+}
+#v-topup.method-skeleton-loading .sheet .note,
+#v-withdraw.method-skeleton-loading .sheet .note{
+  position:relative;color:transparent!important;
+}
+#v-topup.method-skeleton-loading .sheet .note::before,
+#v-withdraw.method-skeleton-loading .sheet .note::before{
+  top:10px;width:92%;height:11px;
+}
+#v-topup.method-skeleton-loading .sheet .note::after,
+#v-withdraw.method-skeleton-loading .sheet .note::after{
+  top:30px;width:68%;height:11px;animation-delay:-.23s;
+}
+#v-topup.method-skeleton-loading .sheet .lnk,
+#v-withdraw.method-skeleton-loading .sheet .lnk{
+  visibility:hidden!important;
+}
+@keyframes method-skeleton-wave{
+  0%{background-position:100% 50%}
+  100%{background-position:-110% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+  #v-topup.method-skeleton-loading .sheet .method-option .ic::after,
+  #v-withdraw.method-skeleton-loading .sheet .method-option .ic::after,
+  #v-topup.method-skeleton-loading .sheet .method-option .mt b::after,
+  #v-withdraw.method-skeleton-loading .sheet .method-option .mt b::after,
+  #v-topup.method-skeleton-loading .sheet .method-option .mt i::after,
+  #v-withdraw.method-skeleton-loading .sheet .method-option .mt i::after,
+  #v-topup.method-skeleton-loading .sheet .tf-bank-title::after,
+  #v-withdraw.method-skeleton-loading .sheet .tf-bank-title::after,
+  #v-topup.method-skeleton-loading .sheet .note::before,
+  #v-withdraw.method-skeleton-loading .sheet .note::before,
+  #v-topup.method-skeleton-loading .sheet .note::after,
+  #v-withdraw.method-skeleton-loading .sheet .note::after{
+    animation:none;background-position:50% 50%;
+  }
+}
+
+
+/* The network-selection picker remains native; there is no separate warning sheet. */
+#v-exp-route .exp-note[hidden]{display:none!important}
+#v-transfer-check .amsub,#v-withdraw-check .amsub{font:var(--ds-type-body-secondary)}
+/* Bank shell defines --surface in both themes; native wallet intentionally
+   does not in light mode. Bind the shared quote component's expected aliases
+   only in this view so the canonical table retains its real surface/shadow. */
+#v-transfer-check,#v-withdraw-check{
+  --surface:var(--ds-sem-surface);
+  --sh-1:var(--ds-color-sh-1);
+}
+#v-withdraw-check .box.tf-quote .wdc-asset-row .rv{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  white-space:normal;
+}
+#v-withdraw-check .box.tf-quote .wdc-asset-row .wdc-asset-icon{
+  flex:none;
+}
+#v-withdraw-check .box.tf-quote .wdc-address-row .rt{
+  flex:1 1 45%;white-space:normal;overflow:visible;
+}
+#v-withdraw-check .box.tf-quote .wdc-address-row .rv{
+  white-space:normal;overflow-wrap:anywhere;word-break:normal;
+}
+#v-transfer-check > .foot > .warn,#v-withdraw-check > .foot > .warn{margin:0 0 12px!important}
+#v-transfer-check > .foot > #trc-go.exp-confirm-slide,
+#v-withdraw-check > .foot > #wdc-go.exp-confirm-slide,
+.tf-phone #footer > .exp-confirm-slide{
+  display:flex;flex:none;width:100%;height:var(--ds-size-button);
+  min-height:var(--ds-size-button);margin:0;
+}
+
+
+/* Keep developer-only recipient autofill outside active bank pickers. */
+body:has(#pickerLayer:not([hidden])) #recipientTools{display:none!important}
