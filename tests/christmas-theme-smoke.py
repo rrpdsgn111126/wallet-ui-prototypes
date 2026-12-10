@@ -33,6 +33,7 @@ try:
             expect(page.locator("#v-home .card:not(.ghost)").first).to_be_visible()
             verify_asset(page,"#v-home > .hdr","::before","navbar-branch.png",[1459,637])
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[459,330])
+            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-5px'"),"Avatar hat offset"
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
             snow=page.locator("#v-home .christmas-snow")
             assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
@@ -61,7 +62,7 @@ try:
             page.emulate_media(reduced_motion="reduce")
             flakes=page.locator("#v-lock .christmas-flake")
             assert flakes.count()==26
-            assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===2*(shaped?7+i%6:2+i%4)&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
+            assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===4*(shaped?7+i%6:2+i%4)&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
             assert page.locator("#v-home .christmas-flake").evaluate_all("""es=>es.every((e,i)=>parseFloat(e.style.getPropertyValue('--size'))===(i%5===0?7+i%6:2+i%4)&&Number(e.style.getPropertyValue('--alpha'))<1)"""),"Home snow changed"
             page.emulate_media(reduced_motion="no-preference")
             flake=flakes.nth(5)
