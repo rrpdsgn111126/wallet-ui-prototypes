@@ -131,6 +131,28 @@ try:
                 page.locator("#v-details .back").click()
                 expect(page.locator("#v-home.on")).to_be_visible()
             assert not errors,errors
+            # Both seasonal variants share the same screen and motion; PIN stays mixed.
+            page.emulate_media(reduced_motion="reduce")
+            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
+                assert page.locator(selector+" .christmas-flake > span").count()==count-(count+4)//5
+            page.goto(BASE+"?snow=flakes",wait_until="load")
+            expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
+            page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
+            for selector,count in (("#v-home",24),("#v-details",14)):
+                expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
+                expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
+            expect(page.locator("#v-lock .christmas-flake > span")).to_have_count(20)
+            original_geometry(page,["#v-home > .hdr","#v-home .card","#v-home .hh"])
+            page.screenshot(path=str(OUT/f"home-flakes-{width}.png"))
+            opid=page.evaluate("()=>PV.data['/operations'].operations.find(o=>o.kind==='withdrawal'&&o.coin==='USDT'&&!o.bank_rail)?.id")
+            assert opid
+            page.locator("#v-home .feed .op[data-id='"+opid+"']").click()
+            expect(page.locator("#v-details.on")).to_be_visible()
+            original_geometry(page,["#v-details .head","#d-cat","#d-amt","#d-sub","#d-badge","#d-money","#d-box"])
+            page.screenshot(path=str(OUT/f"details-flakes-{width}.png"))
+            page.locator("#v-details .back").click()
+            expect(page.locator("#v-home.on")).to_be_visible()
+            assert not errors,errors
             page.close()
         # Desktop uses a scaled, clipped phone frame. Check opaque PNG pixels,
         # not just its bounding box (transparent corners may cross the clip).
