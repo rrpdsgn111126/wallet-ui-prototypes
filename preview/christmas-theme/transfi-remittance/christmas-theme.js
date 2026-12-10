@@ -16,6 +16,21 @@
     }
     return svg;
   }
+  const snowHeight=(height,y)=>Math.max(80,Math.min(height,Math.round(y)));
+  // Measure the existing PIN sheet even when the lock screen has not been visited.
+  // The temporary class affects layout only, never navigation or wallet state.
+  function pinTravelDistance(){
+    const pin=document.getElementById('v-lock');
+    const sheet=pin?.querySelector(':scope > .sheet');
+    if(!pin||!sheet)return 330+28;
+    const hidden=!pin.classList.contains('on');
+    if(hidden)pin.classList.add('christmas-measure-pin');
+    try {
+      return snowHeight(pin.clientHeight,sheet.offsetTop)+28;
+    } finally {
+      if(hidden)pin.classList.remove('christmas-measure-pin');
+    }
+  }
   function snow(root){
     const isPin=root.id==='v-lock';
     const isDetails=root.id==='v-details';
@@ -40,7 +55,11 @@
       const target=isPin?root.querySelector(':scope > .sheet'):isDetails?[...root.querySelectorAll(':scope > .wrap > :is(.box,.warn)')].find(e=>!e.hidden&&e.getClientRects().length&&e.clientHeight>0):root.querySelector(':scope > .wrap .hh');
       const viewBox=root.getBoundingClientRect();
       const y=target?target.getBoundingClientRect().top-viewBox.top:root.clientHeight*.5;
-      layer.style.setProperty('--snow-height',Math.max(80,Math.min(root.clientHeight,Math.round(y)))+'px');
+      const height=snowHeight(root.clientHeight,y);
+      layer.style.setProperty('--snow-height',height+'px');
+      // Fall travels from -16px to height+12px. Match PIN pixels/second
+      // while preserving each particle's relative speed and initial phase.
+      if(isDetails)layer.style.setProperty('--snow-duration-scale',String((height+28)/pinTravelDistance()));
     }
     let raf=0;
     function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(measure)}
