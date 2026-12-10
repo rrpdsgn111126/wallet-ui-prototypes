@@ -84,7 +84,7 @@
 
 /* The native .sbn banner remains interactive. Snow and candy are a single alpha asset. */
 #v-home .sbn.christmas-first-purchase::after {
-  content:""; position:absolute; left:0; right:0; top:0; aspect-ratio:400 / 50;
+  content:""; position:absolute; left:0; right:0; top:7px; aspect-ratio:400 / 50;
   transform:translateY(-78%); pointer-events:none; z-index:0;
   background:url("./christmas/banner-snow-candy.webp") center / 100% 100% no-repeat;
 }
