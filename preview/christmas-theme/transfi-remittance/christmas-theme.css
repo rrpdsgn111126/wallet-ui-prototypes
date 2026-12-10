@@ -20,7 +20,7 @@
   background:url("./christmas/pin-evergreen.png") center / contain no-repeat;
 }
 #v-details #d-cat:not([hidden]):not(:empty)::before {
-  width:140px; max-width:none;
+  width:140px; max-width:none; transform:translate(-50%,-45%);
 }
 .christmas-snow {
   position:absolute; z-index:0; top:0; left:0; right:0; height:var(--snow-height,330px);
