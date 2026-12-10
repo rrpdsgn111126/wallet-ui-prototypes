@@ -75,7 +75,7 @@ try:
             banner=page.locator("#v-home .sbn.christmas-first-purchase")
             expect(banner).to_be_visible()
             expect(banner).to_contain_text("Сделайте первую покупку")
-            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-candy.webp",[400,71])
+            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-sleigh.webp",[400,67])
             assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.78-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
 
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
@@ -94,6 +94,17 @@ try:
             page.wait_for_timeout(450)
             assert x!=particle.evaluate("(e)=>getComputedStyle(e).transform"),"Snow is not moving"
             page.screenshot(path=str(OUT/f"home-{width}.png"))
+            page.locator(".bnv [data-mb='card']").click()
+            expect(page.locator("#v-card.on")).to_be_visible()
+            expect(page.locator("#v-card .bnv-mark")).to_be_visible()
+            verify_asset(page,"#v-card > .head","::before","navbar-branch.png",[1459,637])
+            verify_asset(page,"#v-card > .head .bnv-mark","::after","avatar-hat.png",[1477,1065])
+            result=hat_clipping(page,"#v-card > .head .bnv-mark")
+            assert result["visible"]>0 and result["clipped"]==0,result
+            original_geometry(page,["#v-card > .head","#v-card .bnv-mark","#v-card .h1","#v-card .mc-vp"])
+            page.screenshot(path=str(OUT/f"card-{width}.png"))
+            page.locator(".bnv [data-mb='home']").click()
+            expect(page.locator("#v-home.on")).to_be_visible()
             feed=page.locator("#v-home .feed")
             feed.hover()
             page.mouse.wheel(0,320)
@@ -210,6 +221,15 @@ try:
         assert result["width"]=="62px" and result["left"]=="-4px" and result["top"]=="-15px" and result["visible"]>0 and result["clipped"]==0,result
         original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
         page.screenshot(path=str(OUT/"home-desktop-1440.png"))
+        page.locator(".bnv [data-mb='card']").click()
+        expect(page.locator("#v-card.on")).to_be_visible()
+        verify_asset(page,"#v-card > .head","::before","navbar-branch.png",[1459,637])
+        verify_asset(page,"#v-card > .head .bnv-mark","::after","avatar-hat.png",[1477,1065])
+        result=hat_clipping(page,"#v-card > .head .bnv-mark")
+        assert result["visible"]>0 and result["clipped"]==0,result
+        page.screenshot(path=str(OUT/"card-desktop-1440.png"))
+        page.locator(".bnv [data-mb='home']").click()
+        expect(page.locator("#v-home.on")).to_be_visible()
         page.locator("#v-home .who").click()
         expect(page.locator("#v-profile.on")).to_be_visible()
         assert not errors,errors

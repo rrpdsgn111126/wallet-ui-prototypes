@@ -1,11 +1,14 @@
 /* Seasonal decoration only. Source layouts, card and theme tokens stay untouched. */
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr::before {
+:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr::before,
+#v-card > .head::before {
   content:""; position:absolute; z-index:-1; pointer-events:none;
   top:0; right:0; width:min(55%,238px); aspect-ratio:1459 / 637;
   background:url("./christmas/navbar-branch.png") top right / contain no-repeat;
 }
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who {position:relative}
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
+:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who,
+#v-card > .head .bnv-mark {position:relative}
+:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after,
+#v-card > .head .bnv-mark::after {
   content:""; position:absolute; left:-6px; top:-20px; width:62px;
   aspect-ratio:1477 / 1065; z-index:2; pointer-events:none;
   background:url("./christmas/avatar-hat.png?v=9") center / contain no-repeat;
@@ -14,7 +17,8 @@
 /* Desktop phone clips to a 56px corner radius. Keep the hat inside
    that corner without moving the avatar or changing the mobile placement. */
 @media screen and (min-width:1024px) and (min-height:680px) {
-  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
+  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after,
+  #v-card > .head .bnv-mark::after {
     left:-4px; top:-15px;
   }
 }
@@ -82,10 +86,10 @@
   .christmas-flake {top:var(--rest);opacity:var(--alpha)}
 }
 
-/* The native .sbn banner remains interactive. Snow and candy are a single alpha asset. */
+/* The native .sbn banner remains interactive. Sleigh and hanging snow are a single alpha asset. */
 #v-home .sbn.christmas-first-purchase::after {
-  content:""; position:absolute; left:0; right:0; top:7px; aspect-ratio:400 / 50;
+  content:""; position:absolute; left:0; right:0; top:7px; aspect-ratio:400 / 60;
   transform:translateY(-78%); pointer-events:none; z-index:0;
-  background:url("./christmas/banner-snow-candy.webp") center / 100% 100% no-repeat;
+  background:url("./christmas/banner-snow-sleigh.webp") center / 100% 100% no-repeat;
 }
 #v-home .sbn.christmas-first-purchase > :is(.pi,.pt,.pc) {position:relative;z-index:1}

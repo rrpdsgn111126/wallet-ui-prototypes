@@ -1,16 +1,16 @@
-name: Validate and publish Christmas theme preview
+name: Validate and publish Christmas sleigh preview
 on:
   push:
-    branches: [work/christmas-theme]
+    branches: [work/christmas-sleigh]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: christmas-theme-static-preview
+  group: christmas-sleigh-static-preview
   cancel-in-progress: false
 jobs:
   preview:
-    if: github.ref == 'refs/heads/work/christmas-theme'
+    if: github.ref == 'refs/heads/work/christmas-sleigh'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -40,8 +40,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/christmas-theme-main" origin/main
-          PREVIEW="$RUNNER_TEMP/christmas-theme-main/preview/christmas-theme"
+          git worktree add --detach "$RUNNER_TEMP/christmas-sleigh-main" origin/main
+          PREVIEW="$RUNNER_TEMP/christmas-sleigh-main/preview/christmas-sleigh"
           mkdir -p "$PREVIEW"
           for dir in assets brand components css sheet showcase tokens transfi-remittance; do
             if [ -d "$dir" ]; then
@@ -52,12 +52,12 @@ jobs:
           mkdir -p "$PREVIEW/screenshots"
           rsync -a --delete artifacts/christmas-theme/ "$PREVIEW/screenshots/"
           printf '%s\n' "$GITHUB_SHA" > "$PREVIEW/revision.txt"
-          cd "$RUNNER_TEMP/christmas-theme-main"
+          cd "$RUNNER_TEMP/christmas-sleigh-main"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add preview/christmas-theme
+          git add preview/christmas-sleigh
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "deploy(preview): isolated Christmas theme"
+          git commit -m "deploy(preview): isolated Christmas sleigh theme"
           for attempt in 1 2 3 4; do
             git fetch origin main
             git rebase origin/main
