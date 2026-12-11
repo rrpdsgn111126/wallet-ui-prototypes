@@ -85,8 +85,9 @@ try:
             assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
             snow=page.locator("#v-home .christmas-snow")
-            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===.70&&dark===.45}"""),"Snow opacity must follow theme"
+            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===1&&dark===.25}"""),"Snow opacity must follow theme"
             assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
+            assert page.evaluate("""()=>{const root=document.documentElement,old=root.classList.contains('dark');const layers=[...document.querySelectorAll('.christmas-snow')];root.classList.remove('dark');const light=layers.every(l=>Number(getComputedStyle(l).opacity)===1&&[...l.querySelectorAll('.christmas-flake')].every(f=>getComputedStyle(f).color==='rgb(255, 255, 255)'&&Number(getComputedStyle(f).opacity)===1));root.classList.add('dark');const dark=layers.every(l=>Number(getComputedStyle(l).opacity)===.25&&[...l.querySelectorAll('.christmas-flake')].every(f=>Number(getComputedStyle(f).opacity)<=1));root.classList.toggle('dark',old);return light&&dark}"""),"All snowfall layers must follow light/dark contrast"
             assert snow.locator(".christmas-flake").first.evaluate("(e)=>getComputedStyle(e).animationName==='none'")
             page.emulate_media(reduced_motion="no-preference")
             page.wait_for_timeout(250)
