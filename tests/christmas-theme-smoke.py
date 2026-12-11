@@ -84,17 +84,11 @@ try:
 
             assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
-            snow=page.locator("#v-home .christmas-snow")
-            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===1&&dark===.25}"""),"Snow opacity must follow theme"
-            assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
+            expect(page.locator(":is(#v-home,#v-home-nocard,#v-home-nocard-funded,#v-card) .christmas-snow")).to_have_count(0)
+            expect(page.locator(".christmas-snow")).to_have_count(3)
             assert page.evaluate("""()=>{const root=document.documentElement,old=root.classList.contains('dark');const layers=[...document.querySelectorAll('.christmas-snow')];root.classList.remove('dark');const light=layers.every(l=>Number(getComputedStyle(l).opacity)===1&&[...l.querySelectorAll('.christmas-flake')].every(f=>getComputedStyle(f).color==='rgb(255, 255, 255)'&&Number(getComputedStyle(f).opacity)===1));root.classList.add('dark');const dark=layers.every(l=>Number(getComputedStyle(l).opacity)===.25&&[...l.querySelectorAll('.christmas-flake')].every(f=>Number(getComputedStyle(f).opacity)<=1));root.classList.toggle('dark',old);return light&&dark}"""),"All snowfall layers must follow light/dark contrast"
-            assert snow.locator(".christmas-flake").first.evaluate("(e)=>getComputedStyle(e).animationName==='none'")
             page.emulate_media(reduced_motion="no-preference")
-            page.wait_for_timeout(250)
-            particle=snow.locator(".christmas-flake").nth(3)
-            x=particle.evaluate("(e)=>getComputedStyle(e).transform")
-            page.wait_for_timeout(450)
-            assert x!=particle.evaluate("(e)=>getComputedStyle(e).transform"),"Snow is not moving"
+            expect(page.locator("#v-home .christmas-flake")).to_have_count(0)
             page.screenshot(path=str(OUT/f"home-{width}.png"))
             page.locator(".bnv [data-mb='card']").click()
             expect(page.locator("#v-card.on")).to_be_visible()
@@ -138,7 +132,7 @@ try:
             flakes=page.locator("#v-lock .christmas-flake")
             assert flakes.count()==26
             assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===(shaped?4*(7+i%6):Math.max(4*(2+i%4),18))&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
-            assert page.locator("#v-home .christmas-flake").evaluate_all("""es=>es.every((e,i)=>parseFloat(e.style.getPropertyValue('--size'))===(i%5===0?7+i%6:9)&&Number(e.style.getPropertyValue('--alpha'))<1)"""),"Home snow changed"
+            expect(page.locator(":is(#v-home,#v-home-nocard,#v-home-nocard-funded) .christmas-flake")).to_have_count(0)
             page.emulate_media(reduced_motion="no-preference")
             flake=flakes.nth(5)
             before=flake.evaluate("(e)=>getComputedStyle(e).transform")
@@ -191,13 +185,13 @@ try:
             assert not errors,errors
             # The default and legacy query URL must both render only SVG snowflakes.
             page.emulate_media(reduced_motion="reduce")
-            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
+            for selector,count in (("#v-home",0),("#v-home-nocard",0),("#v-home-nocard-funded",0),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
                 expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
                 expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
             page.goto(BASE+"?snow=flakes",wait_until="load")
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
-            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
+            for selector,count in (("#v-home",0),("#v-home-nocard",0),("#v-home-nocard-funded",0),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
                 expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
                 expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
             original_geometry(page,["#v-home > .hdr","#v-home .card","#v-home .hh"])
@@ -210,7 +204,7 @@ try:
             page.screenshot(path=str(OUT/f"pin-flakes-{width}.png"))
             for n in "1234":page.locator(f"#v-lock [data-k='{n}']").click()
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
-            expect(page.locator("#v-home .christmas-flake > span")).to_have_count(0)
+            expect(page.locator("#v-home .christmas-flake")).to_have_count(0)
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
             opid=page.evaluate("()=>PV.data['/operations'].operations.find(o=>o.kind==='withdrawal'&&o.coin==='USDT'&&!o.bank_rail)?.id")
             assert opid
@@ -232,6 +226,7 @@ try:
         page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('link[data-exp-route-css]')?.sheet")
         assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
         original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
+        expect(page.locator(":is(#v-home,#v-home-nocard,#v-home-nocard-funded,#v-card) .christmas-snow")).to_have_count(0)
         page.screenshot(path=str(OUT/"home-desktop-1440.png"))
         page.locator(".bnv [data-mb='card']").click()
         expect(page.locator("#v-card.on")).to_be_visible()
