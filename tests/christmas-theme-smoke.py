@@ -18,7 +18,10 @@ def original_geometry(page,selectors):
     assert before==after,(selectors,before,after)
 def verify_asset(page,selector,pseudo,filename,dims):
     result=page.locator(selector).evaluate("""async(e,args)=>{const s=getComputedStyle(e,args[0]);const url=s.backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return [url.includes(args[1]),img.naturalWidth,img.naturalHeight,s.pointerEvents]}""",[pseudo,filename])
-    assert result==[True,*dims,"none"],result
+    if dims is None:
+        assert result[0] and result[1]>0 and result[2]>0 and result[3]=="none",result
+    else:
+        assert result==[True,*dims,"none"],result
 def hat_clipping(page,selector):
     return page.locator(selector).evaluate("""async e=>{
       const phone=e.closest('.phone'),p=phone.getBoundingClientRect(),r=e.getBoundingClientRect();
@@ -75,7 +78,8 @@ try:
             banner=page.locator("#v-home .sbn.christmas-first-purchase")
             expect(banner).to_be_visible()
             expect(banner).to_contain_text("Сделайте первую покупку")
-            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-plain.webp",[2048,682])
+            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-live.webp",None)
+            assert banner.evaluate("""async e=>{const s=getComputedStyle(e,'::after'),img=new Image();img.src=s.backgroundImage.slice(5,-2);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const a=ctx.getImageData(0,0,c.width,c.height).data;let transparent=false,visible=false;for(let i=3;i<a.length;i+=4){if(a[i]<10)transparent=true;if(a[i]>240)visible=true;if(transparent&&visible)return true}return false}"""),"Original banner snow must have transparency"
             assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.5-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
 
             assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
