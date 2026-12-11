@@ -75,8 +75,8 @@ try:
             banner=page.locator("#v-home .sbn.christmas-first-purchase")
             expect(banner).to_be_visible()
             expect(banner).to_contain_text("Сделайте первую покупку")
-            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-sleigh.webp",[400,67])
-            assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.78-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
+            verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-plain.webp",[2048,682])
+            assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.5-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
 
             verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
             assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-6px'&&getComputedStyle(e,'::after').top==='-20px'&&getComputedStyle(e,'::after').width==='62px'&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(e,'::after').transform).b-Math.sin(Math.PI/12))<.00001"),"Avatar hat offset"
@@ -85,6 +85,7 @@ try:
             assert result["width"]=="62px" and result["visible"]>0 and result["clipped"]==0,result
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
             snow=page.locator("#v-home .christmas-snow")
+            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===.82&&dark===.58}"""),"Snow opacity must follow theme"
             assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
             assert snow.locator(".christmas-flake").first.evaluate("(e)=>getComputedStyle(e).animationName==='none'")
             page.emulate_media(reduced_motion="no-preference")
@@ -98,9 +99,7 @@ try:
             expect(page.locator("#v-card.on")).to_be_visible()
             expect(page.locator("#v-card .bnv-mark")).to_be_visible()
             verify_asset(page,"#v-card > .head","::before","navbar-branch.png",[1459,637])
-            verify_asset(page,"#v-card > .head .bnv-mark","::after","avatar-hat.png",[1477,1065])
-            result=hat_clipping(page,"#v-card > .head .bnv-mark")
-            assert result["visible"]>0 and result["clipped"]==0,result
+            assert page.locator("#v-card > .head .bnv-mark").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Card hat must be absent"
             original_geometry(page,["#v-card > .head","#v-card .bnv-mark","#v-card .h1","#v-card .mc-vp"])
             page.screenshot(path=str(OUT/f"card-{width}.png"))
             page.locator(".bnv [data-mb='home']").click()
@@ -122,8 +121,8 @@ try:
             page.emulate_media(reduced_motion="reduce")
             flakes=page.locator("#v-lock .christmas-flake")
             assert flakes.count()==26
-            assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===4*(shaped?7+i%6:2+i%4)&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
-            assert page.locator("#v-home .christmas-flake").evaluate_all("""es=>es.every((e,i)=>parseFloat(e.style.getPropertyValue('--size'))===(i%5===0?7+i%6:2+i%4)&&Number(e.style.getPropertyValue('--alpha'))<1)"""),"Home snow changed"
+            assert flakes.evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e),shaped=i%5===0;return parseFloat(c.width)===(shaped?4*(7+i%6):Math.max(4*(2+i%4),18))&&c.color==='rgb(255, 255, 255)'&&Number(c.opacity)>=.85&&c.animationName==='none'})"""),"PIN snow size, whiteness or reduced motion"
+            assert page.locator("#v-home .christmas-flake").evaluate_all("""es=>es.every((e,i)=>parseFloat(e.style.getPropertyValue('--size'))===(i%5===0?7+i%6:9)&&Number(e.style.getPropertyValue('--alpha'))<1)"""),"Home snow changed"
             page.emulate_media(reduced_motion="no-preference")
             flake=flakes.nth(5)
             before=flake.evaluate("(e)=>getComputedStyle(e).transform")
@@ -154,7 +153,7 @@ try:
                 assert details_snow.evaluate("(e)=>e.inert&&getComputedStyle(e).pointerEvents==='none'")
                 page.emulate_media(reduced_motion="reduce")
                 assert details_snow.locator(".christmas-flake").count()==14
-                assert details_snow.locator(".christmas-flake").evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e);return c.animationName==='none'&&c.color==='rgb(255, 255, 255)'&&parseFloat(c.width)===3*(i%5===0?7+i%6:2+i%4)})""")
+                assert details_snow.locator(".christmas-flake").evaluate_all("""es=>es.every((e,i)=>{const c=getComputedStyle(e);return c.animationName==='none'&&c.color==='rgb(255, 255, 255)'&&parseFloat(c.width)===(i%5===0?3*(7+i%6):Math.max(3*(2+i%4),14))})""")
                 page.wait_for_timeout(150)
                 assert details_snow.evaluate("""e=>{const t=[...document.querySelectorAll('#v-details > .wrap > :is(.box,.warn)')].find(x=>!x.hidden&&x.getClientRects().length&&x.clientHeight>0);return !t||e.getBoundingClientRect().bottom<=t.getBoundingClientRect().top+2}"""),"Snow overlaps data"
                 page.emulate_media(reduced_motion="no-preference")
@@ -174,10 +173,11 @@ try:
                 page.locator("#v-details .back").click()
                 expect(page.locator("#v-home.on")).to_be_visible()
             assert not errors,errors
-            # Both seasonal variants share the same screen and motion on all three screens.
+            # The default and legacy query URL must both render only SVG snowflakes.
             page.emulate_media(reduced_motion="reduce")
             for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
-                assert page.locator(selector+" .christmas-flake > span").count()==count-(count+4)//5
+                expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
+                expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
             page.goto(BASE+"?snow=flakes",wait_until="load")
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
@@ -224,9 +224,7 @@ try:
         page.locator(".bnv [data-mb='card']").click()
         expect(page.locator("#v-card.on")).to_be_visible()
         verify_asset(page,"#v-card > .head","::before","navbar-branch.png",[1459,637])
-        verify_asset(page,"#v-card > .head .bnv-mark","::after","avatar-hat.png",[1477,1065])
-        result=hat_clipping(page,"#v-card > .head .bnv-mark")
-        assert result["visible"]>0 and result["clipped"]==0,result
+        assert page.locator("#v-card > .head .bnv-mark").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Card hat must be absent"
         page.screenshot(path=str(OUT/"card-desktop-1440.png"))
         page.locator(".bnv [data-mb='home']").click()
         expect(page.locator("#v-home.on")).to_be_visible()

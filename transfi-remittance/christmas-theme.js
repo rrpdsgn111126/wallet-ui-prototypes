@@ -4,8 +4,7 @@
   const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-details']
     .map(id=>document.getElementById(id)).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
-  // Independent preview variant. Keep the original mix by default on every screen.
-  const flakesOnly=new URLSearchParams(location.search).get('snow')==='flakes';
+  // The approved seasonal theme uses only six-arm snowflakes on every snow layer.
   function flakeShape(){
     const svg=document.createElementNS(NS,'svg');
     svg.setAttribute('viewBox','0 0 20 20');
@@ -41,7 +40,7 @@
     const count=isPin?26:isDetails?14:24;
     for(let i=0;i<count;i++){
       const p=document.createElement('i'), originalShaped=i%5===0;
-      const shaped=originalShaped||flakesOnly;
+      const shaped=true;
       p.className='christmas-flake';
       const set=(k,v)=>p.style.setProperty('--'+k,String(v));
       const duration=12+(i*7%13);
@@ -52,7 +51,7 @@
       set('duration',duration+'s');set('delay',-(duration*(i*17%count)/count)+'s');
       set('sway',(3+i%8)+'px');set('sway-time',(3+i%5)+'s');
       set('rest',((i*29+9)%94)+'%');set('alpha',((isPin||isDetails)?(originalShaped?1:.85+(i%4)*.05):.38+(i%5)*.13).toFixed(2));
-      p.append(shaped?flakeShape():document.createElement('span'));layer.append(p);
+      p.append(flakeShape());layer.append(p);
     }
     root.querySelector(':scope > .tint')?.after(layer);
     function measure(){
