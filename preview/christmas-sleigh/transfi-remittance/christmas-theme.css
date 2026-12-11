@@ -5,10 +5,8 @@
   top:0; right:0; width:min(55%,238px); aspect-ratio:1459 / 637;
   background:url("./christmas/navbar-branch.png") top right / contain no-repeat;
 }
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who,
-#v-card > .head .bnv-mark {position:relative}
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after,
-#v-card > .head .bnv-mark::after {
+:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who {position:relative}
+:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
   content:""; position:absolute; left:-6px; top:-20px; width:62px;
   aspect-ratio:1477 / 1065; z-index:2; pointer-events:none;
   background:url("./christmas/avatar-hat.png?v=9") center / contain no-repeat;
@@ -17,8 +15,7 @@
 /* Desktop phone clips to a 56px corner radius. Keep the hat inside
    that corner without moving the avatar or changing the mobile placement. */
 @media screen and (min-width:1024px) and (min-height:680px) {
-  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after,
-  #v-card > .head .bnv-mark::after {
+  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
     left:-4px; top:-15px;
   }
 }
@@ -36,9 +33,10 @@
 }
 .christmas-snow {
   position:absolute; z-index:0; top:0; left:0; right:0; height:var(--snow-height,330px);
-  overflow:hidden; pointer-events:none; user-select:none;
+  overflow:hidden; pointer-events:none; user-select:none; opacity:.82;
   mask-image:linear-gradient(to bottom,#000 0%,#000 47%,transparent 100%);
 }
+html.dark .christmas-snow {opacity:.58}
 .christmas-flake {
   position:absolute; left:var(--x); top:0; width:var(--size); height:var(--size);
   color:white; pointer-events:none; opacity:0;
@@ -86,10 +84,10 @@
   .christmas-flake {top:var(--rest);opacity:var(--alpha)}
 }
 
-/* The native .sbn banner remains interactive. Sleigh and hanging snow are a single alpha asset. */
+/* The native .sbn banner remains interactive. Plain hanging snow; archived transparent asset. */
 #v-home .sbn.christmas-first-purchase::after {
-  content:""; position:absolute; left:0; right:0; top:7px; aspect-ratio:400 / 60;
-  transform:translateY(-78%); pointer-events:none; z-index:0;
-  background:url("./christmas/banner-snow-sleigh.webp") center / 100% 100% no-repeat;
+  content:""; position:absolute; left:0; right:0; top:7px; aspect-ratio:400 / 75;
+  transform:translateY(-50%); pointer-events:none; z-index:0;
+  background:url("./christmas/banner-snow-plain.webp") center / 100% 100% no-repeat;
 }
 #v-home .sbn.christmas-first-purchase > :is(.pi,.pt,.pc) {position:relative;z-index:1}
