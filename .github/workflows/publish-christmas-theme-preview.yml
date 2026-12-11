@@ -25,6 +25,39 @@ jobs:
           git fetch origin work/design-system
           git worktree add --detach "$GITHUB_WORKSPACE/design-system" origin/work/design-system
           test -f design-system/css/alt-vu-wallet.css
+      - name: Locate original public banner snow asset
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, re, html
+          origin='https://alt.vu/app/'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req,timeout=10) as r:
+                  return r.read(8000000).decode('utf-8','replace')
+          page=get(origin)
+          sources=[(origin,page)]
+          for link in re.findall(r'<link\b[^>]*>',page,re.I):
+              if 'stylesheet' not in link.lower():continue
+              m=re.search(r'href=["\x27]([^"\x27]+)',link,re.I)
+              if not m:continue
+              url=urllib.parse.urljoin(origin,html.unescape(m.group(1)))
+              if urllib.parse.urlsplit(url).netloc!='alt.vu':continue
+              try:sources.append((url,get(url)))
+              except Exception:pass
+          for url,source in sources:
+              for m in re.finditer(r'([^{}<>]{1,250})\{([^{}]{0,150000})\}',source):
+                  sel,body=m.groups()
+                  if not re.search(r'\.sbn\b|snow|icicle|christmas',sel,re.I):continue
+                  if 'url(' not in body:continue
+                  for asset in re.findall(r'url\(\s*["\x27]?([^)"\x27]+)',body):
+                      if asset.startswith('data:'):
+                          print('candidate inline image',sel.strip()[-180:],asset[:40],len(asset))
+                      else:
+                          u=urllib.parse.urljoin(url,asset.strip())
+                          if urllib.parse.urlsplit(u).netloc=='alt.vu':
+                              print('candidate',sel.strip()[-180:],u)
+          PY
       - name: Validate seasonal home and PIN on 390 and 430 px
         run: |
           python -m pip install --disable-pip-version-check playwright==1.56.0

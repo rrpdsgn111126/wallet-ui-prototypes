@@ -78,14 +78,10 @@ try:
             verify_asset(page,"#v-home .sbn.christmas-first-purchase","::after","banner-snow-plain.webp",[2048,682])
             assert banner.evaluate("""e=>{const card=document.querySelector('#v-home .cardrow').getBoundingClientRect(),r=e.getBoundingClientRect(),p=getComputedStyle(e,'::after'),h=parseFloat(p.height);return parseFloat(p.top)===7&&r.top-card.bottom>=h*.5-7-1&&Number(getComputedStyle(e.querySelector('.pt')).zIndex)>Number(p.zIndex)}"""),"Banner snow offset, card clearance or text stacking"
 
-            verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
-            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').left==='-6px'&&getComputedStyle(e,'::after').top==='-20px'&&getComputedStyle(e,'::after').width==='62px'&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(e,'::after').transform).b-Math.sin(Math.PI/12))<.00001"),"Avatar hat offset"
-            result=hat_clipping(page,"#v-home .who")
-            print(f"{width}px avatar hat:",result)
-            assert result["width"]=="62px" and result["visible"]>0 and result["clipped"]==0,result
+            assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
             original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card","#v-home .hh"])
             snow=page.locator("#v-home .christmas-snow")
-            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===.82&&dark===.58}"""),"Snow opacity must follow theme"
+            assert snow.evaluate("""e=>{const root=document.documentElement,old=root.classList.contains('dark');root.classList.remove('dark');const light=Number(getComputedStyle(e).opacity);root.classList.add('dark');const dark=Number(getComputedStyle(e).opacity);root.classList.toggle('dark',old);return light===.70&&dark===.45}"""),"Snow opacity must follow theme"
             assert snow.evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'&&e.inert")
             assert snow.locator(".christmas-flake").first.evaluate("(e)=>getComputedStyle(e).animationName==='none'")
             page.emulate_media(reduced_motion="no-preference")
@@ -111,6 +107,21 @@ try:
             assert feed.evaluate("(e)=>e.scrollTop>0"),"History did not scroll"
             page.locator("#v-home .who").click()
             expect(page.locator("#v-profile.on")).to_be_visible()
+            page.goto(BASE+"?screen=welcome",wait_until="load")
+            expect(page.locator("#v-welcome.on")).to_be_visible(timeout=30000)
+            expect(page.locator("#v-welcome .hero .h2")).to_have_text("Вход в кошелёк")
+            verify_asset(page,"#v-welcome .christmas-logo-anchor","::before","pin-evergreen.png",[1448,1086])
+            expect(page.locator("#v-welcome .christmas-flake > svg")).to_have_count(26)
+            expect(page.locator("#v-welcome .christmas-flake > span")).to_have_count(0)
+            original_geometry(page,["#v-welcome .hero .cn","#v-welcome .hero .h2","#v-welcome .fld","#v-welcome .foot"])
+            page.wait_for_timeout(250)
+            f=page.locator("#v-welcome .christmas-flake").nth(5)
+            page.emulate_media(reduced_motion="no-preference")
+            page.wait_for_timeout(100)
+            before=f.evaluate("(e)=>getComputedStyle(e).transform")
+            page.wait_for_timeout(450)
+            assert before!=f.evaluate("(e)=>getComputedStyle(e).transform")
+            page.screenshot(path=str(OUT/f"welcome-{width}.png"))
             page.goto(BASE+"?screen=lock",wait_until="load")
             expect(page.locator("#v-lock.on")).to_be_visible(timeout=30000)
             page.wait_for_function("!!document.querySelector('#v-lock .christmas-logo-anchor')")
@@ -175,13 +186,13 @@ try:
             assert not errors,errors
             # The default and legacy query URL must both render only SVG snowflakes.
             page.emulate_media(reduced_motion="reduce")
-            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
+            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
                 expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
                 expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
             page.goto(BASE+"?snow=flakes",wait_until="load")
             expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
             page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('#v-home .feed .op')")
-            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26)):
+            for selector,count in (("#v-home",24),("#v-details",14),("#v-lock",26),("#v-welcome",26)):
                 expect(page.locator(selector+" .christmas-flake > svg")).to_have_count(count)
                 expect(page.locator(selector+" .christmas-flake > span")).to_have_count(0)
             original_geometry(page,["#v-home > .hdr","#v-home .card","#v-home .hh"])
@@ -214,11 +225,7 @@ try:
         page.goto(BASE,wait_until="load")
         expect(page.locator("#v-home.on")).to_be_visible(timeout=30000)
         page.wait_for_function("!!window.altWithdrawRouteExperiment && !!document.querySelector('link[data-exp-route-css]')?.sheet")
-        verify_asset(page,"#v-home .who","::after","avatar-hat.png",[1477,1065])
-        result=hat_clipping(page,"#v-home .who")
-        print("Desktop avatar hat:",result)
-        assert result["radius"]==56 and "round 56px" in result["clip"],result
-        assert result["width"]=="62px" and result["left"]=="-4px" and result["top"]=="-15px" and result["visible"]>0 and result["clipped"]==0,result
+        assert page.locator("#v-home .who").evaluate("(e)=>getComputedStyle(e,'::after').backgroundImage==='none'"),"Home hat must be absent"
         original_geometry(page,["#v-home > .hdr","#v-home .uav","#v-home .uname","#v-home .hacts","#v-home .card"])
         page.screenshot(path=str(OUT/"home-desktop-1440.png"))
         page.locator(".bnv [data-mb='card']").click()
