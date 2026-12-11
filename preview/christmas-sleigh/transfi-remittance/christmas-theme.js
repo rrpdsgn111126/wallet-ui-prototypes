@@ -1,7 +1,7 @@
 /* Reusable, non-interactive seasonal layer. No wallet state or event overrides. */
 (function(){
   'use strict';
-  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-welcome','v-details']
+  const roots=['v-lock','v-welcome','v-details']
     .map(id=>document.getElementById(id)).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
   // The approved seasonal theme uses only six-arm snowflakes on every snow layer.

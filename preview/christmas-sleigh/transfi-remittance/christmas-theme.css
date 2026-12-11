@@ -19,10 +19,13 @@
 }
 .christmas-snow {
   position:absolute; z-index:0; top:0; left:0; right:0; height:var(--snow-height,330px);
-  overflow:hidden; pointer-events:none; user-select:none; opacity:.70;
+  overflow:hidden; pointer-events:none; user-select:none; opacity:1;
   mask-image:linear-gradient(to bottom,#000 0%,#000 47%,transparent 100%);
 }
-html.dark .christmas-snow {opacity:.45}
+html.dark .christmas-snow {opacity:.25}
+/* Pure white at peak in light mode; preserve entry/exit fades and spatial mask. */
+html:not(.dark) .christmas-flake {--snow-peak:1}
+html.dark .christmas-flake {--snow-peak:var(--alpha)}
 .christmas-flake {
   position:absolute; left:var(--x); top:0; width:var(--size); height:var(--size);
   color:white; pointer-events:none; opacity:0;
@@ -56,8 +59,8 @@ html.dark .christmas-snow {opacity:.45}
 }
 @keyframes christmas-fall {
   0% {transform:translateY(-16px);opacity:0}
-  12% {opacity:var(--alpha)}
-  76% {opacity:var(--alpha)}
+  12% {opacity:var(--snow-peak,var(--alpha))}
+  76% {opacity:var(--snow-peak,var(--alpha))}
   100% {transform:translateY(calc(var(--snow-height,330px) + 12px));opacity:0}
 }
 @keyframes christmas-drift {
@@ -67,7 +70,7 @@ html.dark .christmas-snow {opacity:.45}
 .view:not(.on) .christmas-flake,.view:not(.on) .christmas-flake > * {animation-play-state:paused}
 @media(prefers-reduced-motion:reduce) {
   .christmas-flake,.christmas-flake > * {animation:none!important}
-  .christmas-flake {top:var(--rest);opacity:var(--alpha)}
+  .christmas-flake {top:var(--rest);opacity:var(--snow-peak,var(--alpha))}
 }
 
 /* The native .sbn banner remains interactive. Original snow from alt.vu/assets/img-9ed2d89e.webp. */
