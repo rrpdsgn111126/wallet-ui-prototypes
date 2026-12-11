@@ -5,23 +5,9 @@
   top:0; right:0; width:min(55%,238px); aspect-ratio:1459 / 637;
   background:url("./christmas/navbar-branch.png") top right / contain no-repeat;
 }
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who {position:relative}
-:is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
-  content:""; position:absolute; left:-6px; top:-20px; width:62px;
-  aspect-ratio:1477 / 1065; z-index:2; pointer-events:none;
-  background:url("./christmas/avatar-hat.png?v=9") center / contain no-repeat;
-  transform:rotate(15deg); transform-origin:50% 65%;
-}
-/* Desktop phone clips to a 56px corner radius. Keep the hat inside
-   that corner without moving the avatar or changing the mobile placement. */
-@media screen and (min-width:1024px) and (min-height:680px) {
-  :is(#v-home,#v-home-nocard,#v-home-nocard-funded) > .hdr .who::after {
-    left:-4px; top:-15px;
-  }
-}
-#v-lock .christmas-logo-anchor, #v-details #d-cat {position:relative; isolation:isolate}
+:is(#v-lock,#v-welcome) .christmas-logo-anchor, #v-details #d-cat {position:relative; isolation:isolate}
 #v-details #d-cat:not([hidden]) {overflow:visible!important}
-#v-lock .christmas-logo-anchor::before,
+:is(#v-lock,#v-welcome) .christmas-logo-anchor::before,
 #v-details #d-cat:not([hidden]):not(:empty)::before {
   content:""; position:absolute; left:50%; top:50%; width:266px;
   max-width:85%; aspect-ratio:1448 / 1086; transform:translate(-50%,-53%);
@@ -33,26 +19,26 @@
 }
 .christmas-snow {
   position:absolute; z-index:0; top:0; left:0; right:0; height:var(--snow-height,330px);
-  overflow:hidden; pointer-events:none; user-select:none; opacity:.82;
+  overflow:hidden; pointer-events:none; user-select:none; opacity:.70;
   mask-image:linear-gradient(to bottom,#000 0%,#000 47%,transparent 100%);
 }
-html.dark .christmas-snow {opacity:.58}
+html.dark .christmas-snow {opacity:.45}
 .christmas-flake {
   position:absolute; left:var(--x); top:0; width:var(--size); height:var(--size);
   color:white; pointer-events:none; opacity:0;
   animation:christmas-fall var(--duration) linear var(--delay) infinite;
 }
 /* PIN: keep white snow readable over the pale background; fade only near the sheet. */
-:is(#v-lock,#v-details) .christmas-snow {
+:is(#v-lock,#v-welcome,#v-details) .christmas-snow {
   mask-image:linear-gradient(to bottom,#000 0%,#000 76%,transparent 100%);
 }
-:is(#v-lock,#v-details) .christmas-flake {
+:is(#v-lock,#v-welcome,#v-details) .christmas-flake {
   color:#fff;
   filter:drop-shadow(0 0 1px rgba(75,92,110,.20));
 }
-:is(#v-lock,#v-details) .christmas-flake > svg {stroke-width:1.5}
+:is(#v-lock,#v-welcome,#v-details) .christmas-flake > svg {stroke-width:1.5}
 /* Details use the same physical falling speed as PIN, not the same cycle length. */
-#v-details .christmas-flake {
+:is(#v-details,#v-welcome) .christmas-flake {
   animation-duration:calc(var(--duration) * var(--snow-duration-scale,1));
   animation-delay:calc(var(--delay) * var(--snow-duration-scale,1));
 }

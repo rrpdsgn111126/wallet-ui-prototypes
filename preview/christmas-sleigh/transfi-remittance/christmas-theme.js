@@ -1,7 +1,7 @@
 /* Reusable, non-interactive seasonal layer. No wallet state or event overrides. */
 (function(){
   'use strict';
-  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-details']
+  const roots=['v-home','v-home-nocard','v-home-nocard-funded','v-lock','v-welcome','v-details']
     .map(id=>document.getElementById(id)).filter(Boolean);
   const NS='http://www.w3.org/2000/svg';
   // The approved seasonal theme uses only six-arm snowflakes on every snow layer.
@@ -33,7 +33,8 @@
     }
   }
   function snow(root){
-    const isPin=root.id==='v-lock';
+    const isWelcome=root.id==='v-welcome';
+    const isPin=root.id==='v-lock'||isWelcome;
     const isDetails=root.id==='v-details';
     const layer=document.createElement('div');
     layer.className='christmas-snow';layer.setAttribute('aria-hidden','true');layer.inert=true;
@@ -56,14 +57,14 @@
     root.querySelector(':scope > .tint')?.after(layer);
     function measure(){
       if(!root.classList.contains('on') || !root.clientHeight)return;
-      const target=isPin?root.querySelector(':scope > .sheet'):isDetails?[...root.querySelectorAll(':scope > .wrap > :is(.box,.warn)')].find(e=>!e.hidden&&e.getClientRects().length&&e.clientHeight>0):root.querySelector(':scope > .wrap .hh');
+      const target=isWelcome?root.querySelector(':scope > .wrap > .fld'):isPin?root.querySelector(':scope > .sheet'):isDetails?[...root.querySelectorAll(':scope > .wrap > :is(.box,.warn)')].find(e=>!e.hidden&&e.getClientRects().length&&e.clientHeight>0):root.querySelector(':scope > .wrap .hh');
       const viewBox=root.getBoundingClientRect();
       const y=target?target.getBoundingClientRect().top-viewBox.top:root.clientHeight*.5;
       const height=snowHeight(root.clientHeight,y);
       layer.style.setProperty('--snow-height',height+'px');
       // Fall travels from -16px to height+12px. Match PIN pixels/second
       // while preserving each particle's relative speed and initial phase.
-      if(isDetails)layer.style.setProperty('--snow-duration-scale',String((height+28)/pinTravelDistance()));
+      if(isDetails||isWelcome)layer.style.setProperty('--snow-duration-scale',String((height+28)/pinTravelDistance()));
     }
     let raf=0;
     function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(measure)}
@@ -80,7 +81,6 @@
     }
     schedule();
   }
-  const anchor=document.querySelector('#v-lock > .wrap > div:first-child');
-  if(anchor)anchor.classList.add('christmas-logo-anchor');
+  for(const anchor of document.querySelectorAll('#v-lock > .wrap > div:first-child, #v-welcome > .wrap > .hero > div:first-child'))anchor.classList.add('christmas-logo-anchor');
   roots.forEach(snow);
 })();
